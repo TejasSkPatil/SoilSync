@@ -218,7 +218,7 @@ import { RecommendationApiService } from '../../../recommendations/services/reco
             (click)="confirmAndComplete()"
             class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-60"
           >
-            {{ submitting() ? 'Validating Context...' : 'Confirm and Continue' }}
+            {{ submitting() ? 'Preparing Your Fertilizer Plan...' : 'Generate My Fertilizer Plan' }}
             <app-icon name="chevron-right" sizeClass="h-4 w-4" />
           </button>
         </div>
@@ -321,13 +321,15 @@ export class QuestionnaireReviewPageComponent implements OnInit {
     this.api.complete(soilContext, this.qState.answers()).subscribe((res) => {
       if (res.success && res.data) {
         this.qState.normalizedContext.set(res.data.farmingContext);
-        this.recommendationApi.calculate(res.data.farmingContext).subscribe((calcRes) => {
+        this.recommendationApi.generate(res.data.farmingContext).subscribe((recRes) => {
           this.submitting.set(false);
-          if (calcRes.success && calcRes.data) {
-            this.analysisState.setAgronomyResult(calcRes.data);
+          if (recRes.success && recRes.data) {
+            this.analysisState.setUnifiedRecommendation(recRes.data);
             this.router.navigate(['/results']);
           } else {
-            this.toast.show('Farming information validated for Phase 6.', 'success');
+            this.errorMsg.set(
+              recRes.error?.message || 'Unable to generate recommendation right now.'
+            );
           }
         });
       } else {

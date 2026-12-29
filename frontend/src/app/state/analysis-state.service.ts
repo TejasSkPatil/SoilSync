@@ -7,7 +7,7 @@ import {
   SoilParameter,
   SoilReport,
 } from '../models';
-import { AgronomicCalculationResult } from '../features/recommendations/services/recommendation-api.service';
+import { UnifiedRecommendationResult } from '../features/recommendations/services/recommendation-api.service';
 import {
   SOIL_PARAMETER_DEFINITIONS,
   createEmptySoilParameters,
@@ -54,7 +54,7 @@ export class AnalysisStateService {
   readonly farmDetails = signal<FarmDetails>(createEmptyFarmDetails());
   readonly currentQuestionStep = signal<number>(0);
   readonly analysisResult = signal<AnalysisResult | null>(null);
-  readonly agronomyResult = signal<AgronomicCalculationResult | null>(null);
+  readonly unifiedRecommendation = signal<UnifiedRecommendationResult | null>(null);
   readonly loading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly isDemoActive = signal<boolean>(false);
@@ -208,14 +208,14 @@ export class AnalysisStateService {
     this.analysisResult.set(result);
   }
 
-  setAgronomyResult(result: AgronomicCalculationResult): void {
-    this.agronomyResult.set(result);
+  setUnifiedRecommendation(result: UnifiedRecommendationResult): void {
+    this.unifiedRecommendation.set(result);
     this.isDemoActive.set(false);
   }
 
   invalidateResults(): void {
     this.analysisResult.set(null);
-    this.agronomyResult.set(null);
+    this.unifiedRecommendation.set(null);
   }
 
   getSoilReportSnapshot(): SoilReport {

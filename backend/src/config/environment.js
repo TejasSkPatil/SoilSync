@@ -22,7 +22,11 @@ const envSchema = z.object({
   MAX_UPLOAD_SIZE_MB: z.coerce.number().positive().max(50).default(10),
   MAX_PDF_PAGES: z.coerce.number().int().positive().max(50).default(10),
   ML_SERVICE_URL: z.string().url().default('http://localhost:8000'),
+  ML_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
   CLIENT_URL: z.string().url().default('http://localhost:4200'),
+  ENABLE_ML_ASSISTANCE: z.string().optional().default('true'),
+  ENABLE_AI_EXPLANATIONS: z.string().optional().default('true'),
+  ENABLE_WEATHER_ASSISTANCE: z.string().optional().default('false'),
 });
 
 export function loadEnvConfig(rawEnv = process.env) {
@@ -38,7 +42,11 @@ export function loadEnvConfig(rawEnv = process.env) {
     MAX_UPLOAD_SIZE_MB: rawEnv.MAX_UPLOAD_SIZE_MB || undefined,
     MAX_PDF_PAGES: rawEnv.MAX_PDF_PAGES || undefined,
     ML_SERVICE_URL: rawEnv.ML_SERVICE_URL || undefined,
+    ML_REQUEST_TIMEOUT_MS: rawEnv.ML_REQUEST_TIMEOUT_MS || undefined,
     CLIENT_URL: rawEnv.CLIENT_URL || undefined,
+    ENABLE_ML_ASSISTANCE: rawEnv.ENABLE_ML_ASSISTANCE ?? undefined,
+    ENABLE_AI_EXPLANATIONS: rawEnv.ENABLE_AI_EXPLANATIONS ?? undefined,
+    ENABLE_WEATHER_ASSISTANCE: rawEnv.ENABLE_WEATHER_ASSISTANCE ?? undefined,
   });
 
   if (!parsed.success) {
@@ -63,7 +71,11 @@ export function loadEnvConfig(rawEnv = process.env) {
     maxUploadSizeBytes: Math.round(data.MAX_UPLOAD_SIZE_MB * 1024 * 1024),
     maxPdfPages: data.MAX_PDF_PAGES,
     mlServiceUrl: data.ML_SERVICE_URL.replace(/\/+$/, ''),
+    mlRequestTimeoutMs: data.ML_REQUEST_TIMEOUT_MS,
     clientUrl: data.CLIENT_URL.replace(/\/+$/, ''),
+    enableMlAssistance: data.ENABLE_ML_ASSISTANCE !== 'false',
+    enableAiExplanations: data.ENABLE_AI_EXPLANATIONS !== 'false',
+    enableWeatherAssistance: data.ENABLE_WEATHER_ASSISTANCE === 'true',
     hasMongoUri: Boolean(data.MONGODB_URI),
     hasGeminiKey: Boolean(resolvedGeminiKey),
   };

@@ -31,23 +31,29 @@ import {
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <app-progress-stepper class="no-print" [currentStep]="4" />
 
-      <!-- Live Phase 6 Agronomy Engine Result -->
-      @if (agronomyResult(); as agro) {
-        @if (!agro.actionable) {
+      <!-- Live Phase 7 Unified Recommendation Result -->
+      @if (unifiedResult(); as rec) {
+        @if (!rec.actionable) {
           <div class="rounded-2xl border border-[#D97706]/35 bg-white p-6 shadow-sm sm:p-8">
-            <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-[#92400E]">
-              Status: {{ agro.status }}
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-[#92400E]">
+                Status: {{ rec.status }}
+              </span>
+              <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-[#64748B]">
+                Explanation: {{ rec.explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Template' }}
+              </span>
+            </div>
+
             <h1 class="mt-3 font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
               We need a little more information
             </h1>
             <p class="mt-2 text-sm text-[#64748B] sm:text-base">
-              Your soil measurements and farming details have been reviewed, but an approved fertilizer quantity cannot yet be released.
+              {{ rec.explanation.summary }}
             </p>
 
-            @if (agro.warnings.length > 0) {
+            @if (rec.warnings.length > 0) {
               <div class="mt-6 space-y-2.5">
-                @for (w of agro.warnings; track w.code + w.message) {
+                @for (w of rec.warnings; track w.code + w.message) {
                   <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-sm text-[#92400E]">
                     <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0 mt-0.5" />
                     <div>
@@ -59,11 +65,11 @@ import {
               </div>
             }
 
-            @if (agro.soilInterpretation.length > 0) {
+            @if (rec.soilAnalysis.classifications.length > 0) {
               <div class="mt-6">
-                <h2 class="font-display text-base font-bold text-[#17251B]">Soil Interpretation</h2>
+                <h2 class="font-display text-base font-bold text-[#17251B]">Verified Soil Interpretation</h2>
                 <div class="mt-3 grid gap-3 sm:grid-cols-3">
-                  @for (item of agro.soilInterpretation; track item.key) {
+                  @for (item of rec.soilAnalysis.classifications; track item.key) {
                     <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-3.5 text-sm">
                       <p class="font-semibold capitalize text-[#17251B]">{{ item.key }}</p>
                       <p class="mt-1 text-xs text-[#64748B]">
@@ -75,6 +81,16 @@ import {
                 </div>
               </div>
             }
+
+            <!-- Reliability Indicators -->
+            <div class="mt-6 rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
+              <h2 class="font-display text-sm font-bold text-[#17251B]">Recommendation Reliability</h2>
+              <div class="mt-2 grid gap-2 text-xs sm:grid-cols-3">
+                <p>Soil Verified: <strong>{{ rec.quality.soilVerified ? 'Yes' : 'No' }}</strong></p>
+                <p>Guideline Approved: <strong>{{ rec.quality.guidelineApproved ? 'Yes' : 'Pending Review' }}</strong></p>
+                <p>ML Status: <strong>{{ rec.machineLearning.status }}</strong></p>
+              </div>
+            </div>
 
             <div class="mt-8 flex flex-wrap gap-3 border-t border-[#E2E8E0] pt-6">
               <a
@@ -101,18 +117,23 @@ import {
             </div>
           </div>
         } @else {
-          <!-- Approved Actionable Agronomy Result -->
+          <!-- Approved Actionable Unified Recommendation -->
           <header class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
             <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
-                <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
-                  Verified Calculation &bull; {{ agro.guideline?.id }}
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
+                    Verified Plan &bull; {{ rec.provenance.guidelineId }}
+                  </span>
+                  <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#2563EB]">
+                    Explanation: {{ rec.explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Template' }}
+                  </span>
+                </div>
                 <h1 class="mt-3 font-display text-2xl font-bold capitalize text-[#17251B] sm:text-3xl">
-                  Fertilizer Plan: {{ agro.crop }}
+                  Fertilizer Plan: {{ rec.farmSummary.crop }}
                 </h1>
                 <p class="mt-1 text-sm text-[#64748B]">
-                  Field Area: {{ agro.farmArea.value }} {{ agro.farmArea.unit }} ({{ agro.farmArea.hectares }} ha)
+                  Field Area: {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit }} ({{ rec.farmSummary.area.hectares }} ha)
                 </p>
               </div>
               <div class="no-print flex flex-wrap gap-2">
@@ -135,7 +156,13 @@ import {
             </div>
           </header>
 
-          @if (agro.nutrientRequirements; as req) {
+          <!-- Personalized Summary -->
+          <section class="mt-8 rounded-2xl border border-[#166534]/20 bg-[#F0FDF4] p-6 shadow-sm">
+            <h2 class="font-display text-lg font-bold text-[#166534]">Personalized Summary</h2>
+            <p class="mt-2 text-sm leading-relaxed text-[#17251B]">{{ rec.explanation.summary }}</p>
+          </section>
+
+          @if (rec.agronomy.nutrientRequirements; as req) {
             <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
               <h2 class="font-display text-xl font-bold text-[#17251B]">Nutrient Requirements (kg/ha)</h2>
               <div class="mt-4 overflow-x-auto">
@@ -174,26 +201,58 @@ import {
           }
 
           <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
-            <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+              <div class="flex rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  (click)="displayUnit.set('acre')"
+                  class="rounded-lg px-3 py-1"
+                  [class]="displayUnit() === 'acre' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
+                >
+                  Per Acre
+                </button>
+                <button
+                  type="button"
+                  (click)="displayUnit.set('hectare')"
+                  class="rounded-lg px-3 py-1"
+                  [class]="displayUnit() === 'hectare' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
+                >
+                  Per Hectare
+                </button>
+                <button
+                  type="button"
+                  (click)="displayUnit.set('total')"
+                  class="rounded-lg px-3 py-1"
+                  [class]="displayUnit() === 'total' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
+                >
+                  Field Total
+                </button>
+              </div>
+            </div>
             <div class="mt-4 overflow-x-auto">
               <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
                 <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
                   <tr>
                     <th class="px-4 py-3">Fertilizer</th>
                     <th class="px-4 py-3">Grade</th>
-                    <th class="px-4 py-3">Per Acre</th>
-                    <th class="px-4 py-3">Per Hectare</th>
-                    <th class="px-4 py-3">Field Total</th>
+                    <th class="px-4 py-3">Quantity</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2E8E0]">
-                  @for (prod of agro.fertilizerProducts; track prod.productId) {
+                  @for (prod of rec.agronomy.fertilizers; track prod.productId) {
                     <tr>
                       <td class="px-4 py-3 font-semibold text-[#17251B]">{{ prod.fertilizerName }}</td>
                       <td class="px-4 py-3 text-[#64748B]">{{ prod.grade }}</td>
-                      <td class="px-4 py-3">{{ prod.kgPerAcre }} kg/acre</td>
-                      <td class="px-4 py-3">{{ prod.kgPerHectare }} kg/ha</td>
-                      <td class="px-4 py-3 font-bold text-[#166534]">{{ prod.totalFieldKg }} kg</td>
+                      <td class="px-4 py-3 font-bold text-[#166534]">
+                        @if (displayUnit() === 'acre') {
+                          {{ prod.kgPerAcre }} kg/acre
+                        } @else if (displayUnit() === 'hectare') {
+                          {{ prod.kgPerHectare }} kg/ha
+                        } @else {
+                          {{ prod.totalFieldKg }} kg total
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -207,13 +266,13 @@ import {
               (click)="showTrace.set(!showTrace())"
               class="flex w-full items-center justify-between text-left font-display text-base font-bold text-[#17251B]"
             >
-              <span>How This Was Calculated (Calculation Trace)</span>
+              <span>How Your Fertilizer Plan Was Calculated</span>
               <span class="text-xs font-semibold text-[#166534]">
                 {{ showTrace() ? 'Hide −' : 'Show +' }}
               </span>
             </button>
             @if (showTrace()) {
-              <pre class="mt-4 overflow-x-auto rounded-xl bg-[#F8FAF5] p-4 text-xs text-[#17251B]">{{ agro.calculationTrace | json }}</pre>
+              <pre class="mt-4 overflow-x-auto rounded-xl bg-[#F8FAF5] p-4 text-xs text-[#17251B]">{{ rec.calculationTrace | json }}</pre>
             }
           </section>
         }
@@ -491,10 +550,11 @@ export class ResultsComponent {
 
   readonly demoEnabled = environment.demoMode;
   readonly result = this.analysisState.analysisResult;
-  readonly agronomyResult = this.analysisState.agronomyResult;
+  readonly unifiedResult = this.analysisState.unifiedRecommendation;
   readonly confirmResetOpen = signal(false);
   readonly saving = signal(false);
   readonly showTrace = signal(false);
+  readonly displayUnit = signal<'acre' | 'hectare' | 'total'>('acre');
 
   readonly npkChartConfig = computed<ChartConfiguration>(() => {
     const statuses = this.result()?.nutrientStatuses ?? [];

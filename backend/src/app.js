@@ -9,6 +9,10 @@ import healthRoutes from './modules/health/health.routes.js';
 import soilReportRoutes from './modules/soil-report/soil-report.routes.js';
 import questionnaireRoutes from './modules/questionnaire/questionnaire.routes.js';
 import agronomyRoutes from './modules/agronomy/agronomy.routes.js';
+import recommendationRoutes from './modules/recommendations/recommendation.routes.js';
+import { generateRecommendationController } from './modules/recommendations/recommendation.controller.js';
+import { validateRequest } from './middleware/validate-request.js';
+import { agronomyContextSchema } from './modules/agronomy/agronomy.validation.js';
 import { extractReportController } from './modules/soil-report/soil-report.controller.js';
 
 const app = express();
@@ -41,6 +45,9 @@ app.use('/api/health', healthRoutes);
 app.use('/api/soil-reports', soilReportRoutes);
 app.use('/api/questionnaire', questionnaireRoutes);
 app.use('/api/agronomy', agronomyRoutes);
+app.use('/api/recommendations', recommendationRoutes);
+// Backward-compatible alias for /api/analyze
+app.post('/api/analyze', validateRequest(agronomyContextSchema), generateRecommendationController);
 // Backward-compatible alias for /api/extract
 app.post('/api/extract', extractionLimiter, uploadSingleReport('report'), extractReportController);
 

@@ -44,27 +44,29 @@ describe('RecommendationApiService', () => {
     httpMock.verify();
   });
 
-  it('calls POST /api/agronomy/calculate and returns structured result', () => {
+  it('calls POST /api/recommendations/generate and returns unified result', () => {
     let result: unknown;
-    service.calculate(sampleContext).subscribe((res) => {
+    service.generate(sampleContext).subscribe((res) => {
       result = res;
     });
 
-    const req = httpMock.expectOne('/api/agronomy/calculate');
+    const req = httpMock.expectOne('/api/recommendations/generate');
     expect(req.request.method).toBe('POST');
     req.flush({
       success: true,
       data: {
         status: 'needs_review',
         actionable: false,
-        crop: 'maize',
-        farmArea: { value: 2, unit: 'acre', hectares: 0.80937 },
-        guideline: null,
-        soilInterpretation: [],
-        nutrientRequirements: null,
-        fertilizerProducts: [],
-        applicationSchedule: [],
-        warnings: [{ code: 'GUIDELINE_REVIEW_REQUIRED', message: 'Review needed' }],
+        farmSummary: { crop: 'maize', cropStage: 'planning', area: { value: 2, unit: 'acre', hectares: 0.80937 }, location: null, season: 'kharif', irrigationMethod: 'drip', selectedSampleIndex: 1 },
+        soilAnalysis: { measurements: [], classifications: [], warnings: [] },
+        machineLearning: { status: 'model_unavailable', modelVersion: null, predictedCategory: null, usedForSelection: false, acceptedCandidates: [], rejectedCandidates: [], warnings: [] },
+        agronomy: { guideline: null, nutrientRequirements: null, fertilizers: [], applicationSchedule: [] },
+        explanation: { source: 'deterministic_template', promptVersion: null, summary: 'Review needed.', soilInsights: [], fertilizerReasons: [], scheduleExplanation: [], irrigationGuidance: [], organicInputGuidance: [], precautions: [], nextSteps: [] },
+        quality: { soilVerified: true, questionnaireComplete: true, guidelineApproved: false, nutrientBalanceValidated: false, mlAssistanceAvailable: false, aiExplanationAvailable: false },
+        provenance: { engineVersion: '1.0.0', guidelineId: null, guidelineVersion: null, selectionSource: 'requires_review', mlModelVersion: null, explanationSource: 'deterministic_template', calculatedAt: new Date().toISOString() },
+        warnings: [],
+        requiredActions: [],
+        references: [],
         calculationTrace: [],
       },
     });
