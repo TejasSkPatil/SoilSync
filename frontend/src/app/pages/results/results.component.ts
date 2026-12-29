@@ -1,15 +1,422 @@
-import { Component } from '@angular/core';
-import { FeaturePlaceholderComponent } from '../../shared';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { ChartConfiguration } from 'chart.js';
+import { NutrientRating } from '../../models';
+import { RecommendationService, ToastService } from '../../services';
+import { AnalysisStateService } from '../../state/analysis-state.service';
+import {
+  ChartContainerComponent,
+  ConfirmationDialogComponent,
+  DemoBannerComponent,
+  IconComponent,
+  ProgressStepperComponent,
+} from '../../shared';
 
 @Component({
   selector: 'app-results',
   standalone: true,
-  imports: [FeaturePlaceholderComponent],
+  imports: [
+    DatePipe,
+    ProgressStepperComponent,
+    DemoBannerComponent,
+    ChartContainerComponent,
+    ConfirmationDialogComponent,
+    IconComponent,
+  ],
   template: `
-    <app-feature-placeholder
-      title="Fertilizer Recommendations"
-      description="Detailed fertilizer dosage, application schedule, and soil health insights will appear here in Phase 2."
-    />
+    <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <app-progress-stepper class="no-print" [currentStep]="4" />
+
+      @if (result(); as data) {
+        @if (data.isDemo) {
+          <app-demo-banner
+            message="DEMONSTRATION REPORT: These values and fertilizer recommendations are illustrative sample fixtures, not personalized agricultural advice."
+          />
+        }
+
+        <!-- Section 1: Report Header -->
+        <header class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
+          <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
+                  Report ID: {{ data.reportId }}
+                </span>
+                <span class="text-xs text-[#64748B]">
+                  Analyzed {{ data.analyzedAt | date: 'mediumDate' }}
+                </span>
+              </div>
+              <h1 class="mt-3 font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
+                Soil Analysis &amp; Fertilizer Plan: {{ data.cropName }}
+              </h1>
+              <p class="mt-1 text-sm text-[#64748B]">
+                {{ data.farmAreaLabel }} &bull; {{ data.locationLabel }}
+              </p>
+            </div>
+
+            <div class="no-print flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                (click)="printReport()"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
+              >
+                <app-icon name="printer" sizeClass="h-4 w-4" />
+                Print Report
+              </button>
+              <button
+                type="button"
+                disabled
+                title="Server-generated PDF download is scheduled for Phase 8"
+                class="inline-flex min-h-[44px] cursor-not-allowed items-center gap-2 rounded-xl border border-[#E2E8E0] bg-gray-100 px-4 py-2 text-sm font-medium text-[#64748B]"
+              >
+                <app-icon name="download" sizeClass="h-4 w-4" />
+                Download PDF (Phase 8)
+              </button>
+              <button
+                type="button"
+                (click)="saveReport(data)"
+                [disabled]="saving()"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#F0FDF4] px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-60"
+              >
+                {{ saving() ? 'Saving...' : 'Save Report' }}
+              </button>
+              <button
+                type="button"
+                (click)="confirmResetOpen.set(true)"
+                class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
+              >
+                Start New Analysis
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Section 2: Soil Health Overview -->
+        <section class="mt-8 print-break-inside-avoid">
+          <h2 class="font-display text-xl font-bold text-[#17251B]">Soil Health Overview</h2>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (item of data.nutrientStatuses; track item.key) {
+              <div class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold text-[#17251B]">{{ item.label }}</p>
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="ratingClasses(item.rating)"
+                  >
+                    {{ ratingLabel(item.rating) }}
+                  </span>
+                </div>
+                <p class="mt-2 font-display text-2xl font-bold text-[#17251B]">
+                  {{ item.value !== null ? item.value : 'N/A' }}
+                  <span class="text-xs font-normal text-[#64748B]">{{ item.unit }}</span>
+                </p>
+                @if (item.referenceRange) {
+                  <p class="mt-1 text-xs text-[#64748B]">
+                    Reference range: {{ item.referenceRange }}
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Section 3: Nutrient Analysis Charts -->
+        <section class="mt-8 grid gap-6 lg:grid-cols-2 print-break-inside-avoid">
+          <app-chart-container
+            title="Primary Macronutrients (NPK)"
+            subtitle="Measured soil availability in kg/ha (compatible units)"
+            [config]="npkChartConfig()"
+          />
+          <app-chart-container
+            title="Nutrient Status Distribution"
+            subtitle="Count of measured soil parameters by status category"
+            [config]="statusChartConfig()"
+          />
+        </section>
+
+        <!-- Section 4: Recommended Fertilizers -->
+        <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
+          <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+          <p class="mt-1 text-sm text-[#64748B]">
+            {{ data.isDemo ? 'Illustrative demonstration quantities only.' : 'Calculated fertilizer schedule.' }}
+          </p>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
+              <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
+                <tr>
+                  <th class="px-4 py-3">Fertilizer</th>
+                  <th class="px-4 py-3">Grade</th>
+                  <th class="px-4 py-3">Per {{ data.recommendations[0]?.areaUnitLabel || 'acre' }}</th>
+                  <th class="px-4 py-3">Total</th>
+                  <th class="px-4 py-3">Stage</th>
+                  <th class="px-4 py-3">Method &amp; Reason</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E2E8E0]">
+                @for (rec of data.recommendations; track rec.fertilizerName) {
+                  <tr>
+                    <td class="px-4 py-3.5 font-semibold text-[#17251B]">{{ rec.fertilizerName }}</td>
+                    <td class="px-4 py-3.5 text-[#64748B]">{{ rec.nutrientComposition }}</td>
+                    <td class="px-4 py-3.5 font-medium text-[#17251B]">
+                      {{ rec.quantityPerUnit }} {{ rec.totalUnit }}
+                    </td>
+                    <td class="px-4 py-3.5 font-bold text-[#166534]">
+                      {{ rec.totalQuantity }} {{ rec.totalUnit }}
+                    </td>
+                    <td class="px-4 py-3.5 text-[#17251B]">{{ rec.applicationStage }}</td>
+                    <td class="px-4 py-3.5 text-xs text-[#64748B]">
+                      <p class="font-medium text-[#17251B]">{{ rec.applicationMethod }}</p>
+                      <p class="mt-0.5">{{ rec.reason }}</p>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section 5: Application Schedule Timeline -->
+        <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
+          <h2 class="font-display text-xl font-bold text-[#17251B]">Stage-Wise Application Schedule</h2>
+          <ol class="mt-5 space-y-5 border-l-2 border-[#DCFCE7] pl-5">
+            @for (item of data.schedule; track item.stage) {
+              <li class="relative">
+                <span class="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-[#166534] ring-4 ring-[#DCFCE7]"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-display text-base font-bold text-[#166534]">{{ item.stage }}</span>
+                  <span class="rounded-full bg-[#F8FAF5] px-2.5 py-0.5 text-xs font-medium text-[#64748B] border border-[#E2E8E0]">
+                    {{ item.timing }}
+                  </span>
+                </div>
+                <p class="mt-1 text-sm font-semibold text-[#17251B]">
+                  {{ item.fertilizerName }} &mdash; {{ item.quantity }}
+                </p>
+                <p class="mt-1 text-sm text-[#64748B]">{{ item.instructions }}</p>
+                @if (item.precautions) {
+                  <p class="mt-1 text-xs font-medium text-[#92400E]">
+                    Precaution: {{ item.precautions }}
+                  </p>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+
+        <!-- Section 6 & 7: Organic Alternatives + Irrigation & Weather Advice -->
+        <section class="mt-8 grid gap-6 lg:grid-cols-2 print-break-inside-avoid">
+          <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
+            <h2 class="font-display text-lg font-bold text-[#17251B]">Organic Alternatives</h2>
+            <div class="mt-4 space-y-3">
+              @for (org of data.organicAlternatives; track org.name) {
+                <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-semibold text-[#166534]">{{ org.name }}</p>
+                    <span class="text-xs font-semibold text-[#92400E]">{{ org.suggestedQuantity }}</span>
+                  </div>
+                  <p class="mt-1 text-xs text-[#64748B]">{{ org.benefit }}</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
+            <h2 class="font-display text-lg font-bold text-[#17251B]">Irrigation &amp; Weather Advice</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+              <div>
+                <dt class="font-semibold text-[#166534]">Irrigation Guidance</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.irrigationGuidance }}</dd>
+              </div>
+              <div>
+                <dt class="font-semibold text-[#166534]">Rainfall Precautions</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.rainfallPrecautions }}</dd>
+              </div>
+              <div>
+                <dt class="font-semibold text-[#166534]">Water Availability Notes</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.waterAvailabilityNotes }}</dd>
+              </div>
+              <div>
+                <dt class="font-semibold text-[#166534]">Application Precautions</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.applicationPrecautions }}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- Section 8: AI Explanation -->
+        <section class="mt-8 rounded-2xl border border-[#166534]/20 bg-[#F0FDF4] p-6 shadow-sm print-break-inside-avoid">
+          <h2 class="font-display text-lg font-bold text-[#166534]">
+            Understanding Your Recommendations
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-[#17251B]">
+            {{ data.aiExplanation }}
+          </p>
+        </section>
+
+        <!-- Section 9: Sources & Limitations -->
+        <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
+          <h2 class="font-display text-base font-bold text-[#17251B]">
+            Recommendation Sources &amp; Limitations
+          </h2>
+          <dl class="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+            <div>
+              <dt class="font-semibold text-[#64748B]">Guideline Source</dt>
+              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.guidelineSource }}</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-[#64748B]">Model / Engine Version</dt>
+              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.modelVersion }}</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-[#64748B]">Validation Status</dt>
+              <dd class="mt-0.5 font-semibold text-[#92400E]">{{ data.sourcesAndLimitations.validationStatus }}</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-[#64748B]">Coverage</dt>
+              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.supportedCoverage }}</dd>
+            </div>
+          </dl>
+          <p class="mt-4 border-t border-[#E2E8E0] pt-3 text-xs text-[#64748B]">
+            <strong>Disclaimer:</strong> {{ data.sourcesAndLimitations.disclaimer }}
+          </p>
+        </section>
+      }
+
+      <app-confirmation-dialog
+        [open]="confirmResetOpen()"
+        title="Start a New Soil Analysis?"
+        message="This will clear your current uploaded file, entered parameters, and results from memory."
+        confirmLabel="Start New Analysis"
+        (confirmed)="startNewAnalysis()"
+        (cancelled)="confirmResetOpen.set(false)"
+      />
+    </section>
   `,
 })
-export class ResultsComponent {}
+export class ResultsComponent {
+  private readonly analysisState = inject(AnalysisStateService);
+  private readonly recommendationService = inject(RecommendationService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  readonly result = this.analysisState.analysisResult;
+  readonly confirmResetOpen = signal(false);
+  readonly saving = signal(false);
+
+  readonly npkChartConfig = computed<ChartConfiguration>(() => {
+    const statuses = this.result()?.nutrientStatuses ?? [];
+    const npk = statuses.filter(
+      (s) => (s.key === 'nitrogen' || s.key === 'phosphorus' || s.key === 'potassium') && s.unit === 'kg/ha'
+    );
+
+    return {
+      type: 'bar',
+      data: {
+        labels: npk.map((n) => n.label),
+        datasets: [
+          {
+            label: 'Measured (kg/ha)',
+            data: npk.map((n) => n.value ?? 0),
+            backgroundColor: ['#D97706', '#2563EB', '#166534'],
+            borderRadius: 8,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true },
+        },
+        scales: {
+          y: { beginAtZero: true },
+        },
+      },
+    };
+  });
+
+  readonly statusChartConfig = computed<ChartConfiguration>(() => {
+    const statuses = this.result()?.nutrientStatuses ?? [];
+    const counts = {
+      adequate: statuses.filter((s) => s.rating === 'adequate').length,
+      moderate: statuses.filter((s) => s.rating === 'moderate').length,
+      low: statuses.filter((s) => s.rating === 'low').length,
+      other: statuses.filter((s) => !['adequate', 'moderate', 'low'].includes(s.rating)).length,
+    };
+
+    return {
+      type: 'doughnut',
+      data: {
+        labels: ['Adequate', 'Moderate', 'Low', 'Other / N/A'],
+        datasets: [
+          {
+            data: [counts.adequate, counts.moderate, counts.low, counts.other],
+            backgroundColor: ['#22C55E', '#2563EB', '#D97706', '#94A3B8'],
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+      },
+    };
+  });
+
+  printReport(): void {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  }
+
+  saveReport(data: NonNullable<ReturnType<typeof this.result>>): void {
+    this.saving.set(true);
+    this.recommendationService.saveReport(data).subscribe((res) => {
+      this.saving.set(false);
+      if (res.success) {
+        this.toast.show('Report saved to your history.', 'success');
+      } else {
+        this.toast.show(res.error?.message || 'Report persistence is scheduled for Phase 8.', 'warning');
+      }
+    });
+  }
+
+  startNewAnalysis(): void {
+    this.analysisState.resetAll();
+    this.confirmResetOpen.set(false);
+    this.router.navigate(['/upload']);
+  }
+
+  ratingLabel(rating: NutrientRating): string {
+    switch (rating) {
+      case 'low':
+        return 'Low';
+      case 'moderate':
+        return 'Moderate';
+      case 'adequate':
+        return 'Adequate';
+      case 'high':
+        return 'High';
+      case 'needs_review':
+        return 'Needs Review';
+      default:
+        return 'Not Available';
+    }
+  }
+
+  ratingClasses(rating: NutrientRating): string {
+    switch (rating) {
+      case 'adequate':
+        return 'bg-[#DCFCE7] text-[#166534]';
+      case 'moderate':
+        return 'bg-blue-100 text-[#2563EB]';
+      case 'low':
+      case 'needs_review':
+        return 'bg-amber-100 text-[#92400E]';
+      case 'high':
+        return 'bg-red-100 text-[#DC2626]';
+      default:
+        return 'bg-gray-100 text-[#64748B]';
+    }
+  }
+}
