@@ -6,11 +6,7 @@ Future phases will load verified agricultural soil datasets from `datasets/`,
 train Scikit-learn models, evaluate metrics, and persist artifacts into `models/`.
 """
 
-from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent
-DATASETS_DIR = BASE_DIR / "datasets"
-MODELS_DIR = BASE_DIR / "models"
+from src.config import DATASETS_DIR, MODELS_DIR  # noqa: F401
 
 
 def train_model() -> None:

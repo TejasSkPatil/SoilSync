@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HealthService } from '../../services/health.service';
-import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
+import { KEY_FEATURES, WORKFLOW_STEPS } from '../../core';
+import { HealthService } from '../../services';
+import { SectionHeaderComponent, StatusBadgeComponent } from '../../shared';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [RouterLink, StatusBadgeComponent, SectionHeaderComponent],
   template: `
     <!-- Hero Section -->
     <section class="bg-gradient-to-b from-[#DCFCE7]/50 to-[#F8FAF5] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -89,108 +90,48 @@ import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.com
 
     <!-- How It Works Section -->
     <section id="how-it-works" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-      <div class="text-center">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#92400E]">
-          Simple 4-Step Process
-        </p>
-        <h2 class="mt-2 font-display text-2xl font-bold text-[#1F2937] sm:text-3xl">
-          How SoilSync Works
-        </h2>
-        <p class="mx-auto mt-2 max-w-2xl text-sm text-[#1F2937]/75 sm:text-base">
-          Designed for clarity and ease of use on any mobile phone or computer.
-        </p>
-      </div>
+      <app-section-header
+        eyebrow="Simple 4-Step Process"
+        title="How SoilSync Works"
+        subtitle="Designed for clarity and ease of use on any mobile phone or computer."
+      />
 
       <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <article class="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] font-display text-sm font-bold text-[#166534]">
-            1
-          </span>
-          <h3 class="mt-4 font-display text-lg font-semibold text-[#1F2937]">
-            Upload Soil Report
-          </h3>
-          <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/75">
-            Upload a photo or PDF of your Soil Health Card or laboratory soil test report.
-          </p>
-        </article>
-
-        <article class="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] font-display text-sm font-bold text-[#166534]">
-            2
-          </span>
-          <h3 class="mt-4 font-display text-lg font-semibold text-[#1F2937]">
-            Verify Parameters
-          </h3>
-          <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/75">
-            Review and confirm extracted pH, organic carbon, N, P, K, and micronutrient values.
-          </p>
-        </article>
-
-        <article class="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] font-display text-sm font-bold text-[#166534]">
-            3
-          </span>
-          <h3 class="mt-4 font-display text-lg font-semibold text-[#1F2937]">
-            Answer Field Questions
-          </h3>
-          <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/75">
-            Share your planned crop, farm area, irrigation method, and regional growing conditions.
-          </p>
-        </article>
-
-        <article class="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
-          <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] font-display text-sm font-bold text-[#166534]">
-            4
-          </span>
-          <h3 class="mt-4 font-display text-lg font-semibold text-[#1F2937]">
-            Get Fertilizer Plan
-          </h3>
-          <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/75">
-            Receive practical, verified fertilizer quantities and application timing for your crop.
-          </p>
-        </article>
+        @for (step of workflowSteps; track step.stepNumber) {
+          <article class="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] font-display text-sm font-bold text-[#166534]">
+              {{ step.stepNumber }}
+            </span>
+            <h3 class="mt-4 font-display text-lg font-semibold text-[#1F2937]">
+              {{ step.title }}
+            </h3>
+            <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/75">
+              {{ step.description }}
+            </p>
+          </article>
+        }
       </div>
     </section>
 
     <!-- Key Features Section -->
     <section class="bg-white py-14 border-t border-gray-100">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div class="text-center">
-          <p class="text-xs font-semibold uppercase tracking-wider text-[#92400E]">
-            Built for Accuracy &amp; Trust
-          </p>
-          <h2 class="mt-2 font-display text-2xl font-bold text-[#1F2937] sm:text-3xl">
-            Key Features
-          </h2>
-        </div>
+        <app-section-header
+          eyebrow="Built for Accuracy &amp; Trust"
+          title="Key Features"
+        />
 
         <div class="mt-10 grid gap-6 md:grid-cols-3">
-          <div class="rounded-2xl bg-[#F8FAF5] p-6 border border-[#166534]/10">
-            <h3 class="font-display text-lg font-semibold text-[#166534]">
-              AI Report Extraction
-            </h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/80">
-              Reads diverse Indian soil testing formats and lets farmers verify every number before calculation.
-            </p>
-          </div>
-
-          <div class="rounded-2xl bg-[#F8FAF5] p-6 border border-[#166534]/10">
-            <h3 class="font-display text-lg font-semibold text-[#166534]">
-              Verified Nutrient Engine
-            </h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/80">
-              Combines machine learning insights with deterministic agricultural formulas to prevent over-fertilization.
-            </p>
-          </div>
-
-          <div class="rounded-2xl bg-[#F8FAF5] p-6 border border-[#166534]/10">
-            <h3 class="font-display text-lg font-semibold text-[#166534]">
-              Farmer-First Experience
-            </h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/80">
-              Clean mobile-friendly interface with clear guidance and saved analysis history for future seasons.
-            </p>
-          </div>
+          @for (feature of keyFeatures; track feature.title) {
+            <div class="rounded-2xl bg-[#F8FAF5] p-6 border border-[#166534]/10">
+              <h3 class="font-display text-lg font-semibold text-[#166534]">
+                {{ feature.title }}
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#1F2937]/80">
+                {{ feature.description }}
+              </p>
+            </div>
+          }
         </div>
       </div>
     </section>
@@ -227,6 +168,8 @@ import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.com
 export class HomeComponent implements OnInit {
   private readonly healthService = inject(HealthService);
 
+  readonly workflowSteps = WORKFLOW_STEPS;
+  readonly keyFeatures = KEY_FEATURES;
   readonly backendStatus = signal<string>('checking');
   readonly dbStatus = signal<string>('checking');
   readonly mlStatus = signal<string>('checking');
