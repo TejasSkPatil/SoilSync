@@ -1,0 +1,47 @@
+import express from 'express';
+import helmet from 'helmet';
+import { createCorsMiddleware, logger } from './config/index.js';
+import { apiLimiter, extractionLimiter } from './middleware/rate-limiter.js';
+import { requestIdMiddleware } from './middleware/request-id.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { uploadSingleReport } from './middleware/upload.js';
+import healthRoutes from './modules/health/health.routes.js';
+import soilReportRoutes from './modules/soil-report/soil-report.routes.js';
+import { extractReportController } from './modules/soil-report/soil-report.controller.js';
+
+const app = express();
+
+// Request ID & Security headers
+app.use(requestIdMiddleware);
+app.use(helmet());
+app.use(createCorsMiddleware());
+
+// Rate limiting & body parsers
+app.use('/api', apiLimiter);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Safe request logging (never logs headers, body, secrets, or report contents)
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    logger.info(`${req.method} ${req.originalUrl}`, {
+      requestId: res.locals.requestId,
+      status: res.statusCode,
+      durationMs: Date.now() - start,
+    });
+  });
+  next();
+});
+
+// Routes
+app.use('/api/health', healthRoutes);
+app.use('/api/soil-reports', soilReportRoutes);
+// Backward-compatible alias for /api/extract
+app.post('/api/extract', extractionLimiter, uploadSingleReport('report'), extractReportController);
+
+// 404 & global error handling
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export default app;
