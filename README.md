@@ -164,6 +164,7 @@ npm run build
 
 - **Phase 1 (Project Initialization):** Completed. See [docs/phase-1.md](docs/phase-1.md).
 - **Phase 3 (Complete Frontend Development):** Completed. See [docs/phase-3.md](docs/phase-3.md), [docs/frontend-architecture.md](docs/frontend-architecture.md), and [docs/frontend-routes.md](docs/frontend-routes.md).
+- **Phase 4 (Gemini Soil Report Extraction & Architecture):** Completed. See [docs/phases/phase-4.md](docs/phases/phase-4.md), [docs/api/soil-report-api.md](docs/api/soil-report-api.md), and [AGENTS.md](AGENTS.md).
 
 ## Future Roadmap
 
