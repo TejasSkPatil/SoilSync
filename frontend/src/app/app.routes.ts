@@ -36,11 +36,10 @@ export const routes: Routes = [
   {
     path: 'questionnaire',
     canActivate: [questionnaireGuard],
-    loadComponent: () =>
-      import('./pages/questionnaire/questionnaire.component').then(
-        (m) => m.QuestionnaireComponent
+    loadChildren: () =>
+      import('./features/questionnaire/questionnaire.routes').then(
+        (m) => m.QUESTIONNAIRE_ROUTES
       ),
-    title: 'SoilSync — Farming Questionnaire',
   },
   {
     path: 'results',
