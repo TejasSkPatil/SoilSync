@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import request from 'supertest';
-import app from '../app.js';
-import { loadEnvConfig } from '../config/env.js';
-import * as databaseConfig from '../config/database.js';
-import * as mlService from '../services/mlService.js';
-import { classifyGeminiError, testGeminiConnectivity } from '../services/geminiService.js';
+import app from '../src/app.js';
+import { loadEnvConfig } from '../src/config/environment.js';
+import * as databaseConfig from '../src/config/database.js';
+import * as mlService from '../src/integrations/ml/ml.service.js';
+import { mapGeminiError } from '../src/integrations/gemini/gemini.errors.js';
+import { testGeminiConnectivity } from '../src/integrations/gemini/gemini.service.js';
 
 describe('Backend Health Endpoints', () => {
   afterEach(() => {
@@ -103,10 +104,11 @@ describe('Environment and Gemini Helpers', () => {
     expect(cfg.hasGeminiKey).toBe(true);
   });
 
-  it('classifies Gemini authentication, quota, and network errors', () => {
-    expect(classifyGeminiError({ status: 401, message: 'Invalid API key' }).code).toBe('AUTH_ERROR');
-    expect(classifyGeminiError({ status: 429, message: 'Quota exceeded' }).code).toBe('QUOTA_EXCEEDED');
-    expect(classifyGeminiError({ message: 'fetch failed ENOTFOUND' }).code).toBe('NETWORK_ERROR');
+  it('maps Gemini authentication, quota, timeout, and network errors', () => {
+    expect(mapGeminiError({ status: 401, message: 'Invalid API key' }).code).toBe('AI_SERVICE_UNAVAILABLE');
+    expect(mapGeminiError({ status: 429, message: 'Quota exceeded' }).code).toBe('AI_RATE_LIMITED');
+    expect(mapGeminiError({ name: 'AbortError', message: 'aborted' }).code).toBe('EXTRACTION_TIMEOUT');
+    expect(mapGeminiError({ message: 'fetch failed ENOTFOUND' }).code).toBe('AI_SERVICE_UNAVAILABLE');
   });
 
   it('returns unconfigured status from testGeminiConnectivity when no key is set', async () => {
