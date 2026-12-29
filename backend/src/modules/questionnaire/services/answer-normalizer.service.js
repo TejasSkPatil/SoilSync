@@ -1,52 +1,12 @@
 import {
-  ACRE_TO_HECTARE,
-  HECTARE_TO_ACRE,
   KG_TO_TONNE,
   QUINTAL_TO_KG,
   TONNE_TO_KG,
-} from '../questionnaire.constants.js';
+  convertArea as sharedConvertArea,
+} from '../../../shared/units/unit-converter.js';
 
 export function convertArea(value, unit) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) {
-    return {
-      originalValue: value ?? null,
-      originalUnit: unit ?? null,
-      areaHectares: null,
-      areaAcres: null,
-      conversionStatus: 'unresolved',
-    };
-  }
-
-  const num = Number(value);
-  const normalizedUnit = (unit || '').toLowerCase();
-
-  if (normalizedUnit === 'acre' || normalizedUnit === 'acres') {
-    return {
-      originalValue: num,
-      originalUnit: 'acre',
-      areaHectares: num * ACRE_TO_HECTARE,
-      areaAcres: num,
-      conversionStatus: 'converted',
-    };
-  }
-
-  if (normalizedUnit === 'hectare' || normalizedUnit === 'hectares' || normalizedUnit === 'ha') {
-    return {
-      originalValue: num,
-      originalUnit: 'hectare',
-      areaHectares: num,
-      areaAcres: num * HECTARE_TO_ACRE,
-      conversionStatus: 'converted',
-    };
-  }
-
-  return {
-    originalValue: num,
-    originalUnit: unit ?? null,
-    areaHectares: null,
-    areaAcres: null,
-    conversionStatus: 'unsupported_unit',
-  };
+  return sharedConvertArea(value, unit);
 }
 
 export function normalizeFertilizerQuantity(entry) {
