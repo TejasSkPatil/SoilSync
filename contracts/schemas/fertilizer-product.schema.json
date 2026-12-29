@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/fertilizer-product.schema.json",
+  "title": "FertilizerProduct",
+  "type": "object",
+  "required": ["id", "name", "shortName", "grade", "compositionPercent", "version", "reviewStatus"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "shortName": { "type": "string" },
+    "grade": { "type": "string" },
+    "compositionPercent": {
+      "type": "object",
+      "properties": {
+        "N": { "type": "number", "minimum": 0, "maximum": 100 },
+        "P2O5": { "type": "number", "minimum": 0, "maximum": 100 },
+        "K2O": { "type": "number", "minimum": 0, "maximum": 100 },
+        "S": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "formulation": { "type": "string" },
+    "version": { "type": "string" },
+    "reviewStatus": { "type": "string", "enum": ["approved", "pending_review", "draft"] }
+  }
+}
