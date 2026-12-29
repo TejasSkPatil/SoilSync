@@ -7,6 +7,7 @@ import { AnalysisStateService } from '../../../../state/analysis-state.service';
 import { DemoBannerComponent, IconComponent, ProgressStepperComponent } from '../../../../shared';
 import { QuestionnaireApiService } from '../../services/questionnaire-api.service';
 import { QuestionnaireStateService } from '../../state/questionnaire-state.service';
+import { RecommendationApiService } from '../../../recommendations/services/recommendation-api.service';
 
 @Component({
   selector: 'app-questionnaire-review',
@@ -229,6 +230,7 @@ export class QuestionnaireReviewPageComponent implements OnInit {
   readonly analysisState = inject(AnalysisStateService);
   readonly qState = inject(QuestionnaireStateService);
   private readonly api = inject(QuestionnaireApiService);
+  private readonly recommendationApi = inject(RecommendationApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -317,11 +319,19 @@ export class QuestionnaireReviewPageComponent implements OnInit {
     );
 
     this.api.complete(soilContext, this.qState.answers()).subscribe((res) => {
-      this.submitting.set(false);
       if (res.success && res.data) {
         this.qState.normalizedContext.set(res.data.farmingContext);
-        this.toast.show('Farming information validated and prepared for Phase 6.', 'success');
+        this.recommendationApi.calculate(res.data.farmingContext).subscribe((calcRes) => {
+          this.submitting.set(false);
+          if (calcRes.success && calcRes.data) {
+            this.analysisState.setAgronomyResult(calcRes.data);
+            this.router.navigate(['/results']);
+          } else {
+            this.toast.show('Farming information validated for Phase 6.', 'success');
+          }
+        });
       } else {
+        this.submitting.set(false);
         this.errorMsg.set(
           res.error?.message || 'Unable to validate farming context with backend.'
         );

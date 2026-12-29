@@ -39,7 +39,7 @@ export const resultsGuard: CanActivateFn = () => {
   const router = inject(Router);
   const toast = inject(ToastService);
 
-  if (state.analysisResult() !== null) {
+  if (state.analysisResult() !== null || state.agronomyResult() !== null) {
     return true;
   }
 

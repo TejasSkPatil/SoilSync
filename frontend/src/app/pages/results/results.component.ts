@@ -1,7 +1,8 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, JsonPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
+import { environment } from '../../../environments/environment';
 import { NutrientRating } from '../../models';
 import { RecommendationService, ToastService } from '../../services';
 import { AnalysisStateService } from '../../state/analysis-state.service';
@@ -18,6 +19,8 @@ import {
   standalone: true,
   imports: [
     DatePipe,
+    JsonPipe,
+    RouterLink,
     ProgressStepperComponent,
     DemoBannerComponent,
     ChartContainerComponent,
@@ -28,7 +31,193 @@ import {
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <app-progress-stepper class="no-print" [currentStep]="4" />
 
-      @if (result(); as data) {
+      <!-- Live Phase 6 Agronomy Engine Result -->
+      @if (agronomyResult(); as agro) {
+        @if (!agro.actionable) {
+          <div class="rounded-2xl border border-[#D97706]/35 bg-white p-6 shadow-sm sm:p-8">
+            <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-[#92400E]">
+              Status: {{ agro.status }}
+            </span>
+            <h1 class="mt-3 font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
+              We need a little more information
+            </h1>
+            <p class="mt-2 text-sm text-[#64748B] sm:text-base">
+              Your soil measurements and farming details have been reviewed, but an approved fertilizer quantity cannot yet be released.
+            </p>
+
+            @if (agro.warnings.length > 0) {
+              <div class="mt-6 space-y-2.5">
+                @for (w of agro.warnings; track w.code + w.message) {
+                  <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-sm text-[#92400E]">
+                    <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0 mt-0.5" />
+                    <div>
+                      <p class="font-semibold">{{ w.code }}</p>
+                      <p class="text-xs">{{ w.message }}</p>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (agro.soilInterpretation.length > 0) {
+              <div class="mt-6">
+                <h2 class="font-display text-base font-bold text-[#17251B]">Soil Interpretation</h2>
+                <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                  @for (item of agro.soilInterpretation; track item.key) {
+                    <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-3.5 text-sm">
+                      <p class="font-semibold capitalize text-[#17251B]">{{ item.key }}</p>
+                      <p class="mt-1 text-xs text-[#64748B]">
+                        {{ item.value ?? 'N/A' }} {{ item.unit || '' }} &bull;
+                        <strong>{{ item.classification }}</strong>
+                      </p>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="mt-8 flex flex-wrap gap-3 border-t border-[#E2E8E0] pt-6">
+              <a
+                routerLink="/verify"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
+              >
+                Edit Soil Details
+              </a>
+              <a
+                routerLink="/questionnaire/review"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#F0FDF4]"
+              >
+                Edit Farming Details
+              </a>
+              @if (demoEnabled) {
+                <button
+                  type="button"
+                  (click)="loadDemoResult()"
+                  class="inline-flex min-h-[44px] items-center rounded-xl bg-[#92400E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#78350F]"
+                >
+                  View Sample Results (Demo Mode)
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <!-- Approved Actionable Agronomy Result -->
+          <header class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
+                  Verified Calculation &bull; {{ agro.guideline?.id }}
+                </span>
+                <h1 class="mt-3 font-display text-2xl font-bold capitalize text-[#17251B] sm:text-3xl">
+                  Fertilizer Plan: {{ agro.crop }}
+                </h1>
+                <p class="mt-1 text-sm text-[#64748B]">
+                  Field Area: {{ agro.farmArea.value }} {{ agro.farmArea.unit }} ({{ agro.farmArea.hectares }} ha)
+                </p>
+              </div>
+              <div class="no-print flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  (click)="printReport()"
+                  class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B]"
+                >
+                  <app-icon name="printer" sizeClass="h-4 w-4" />
+                  Print
+                </button>
+                <button
+                  type="button"
+                  (click)="confirmResetOpen.set(true)"
+                  class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Start New Analysis
+                </button>
+              </div>
+            </div>
+          </header>
+
+          @if (agro.nutrientRequirements; as req) {
+            <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
+              <h2 class="font-display text-xl font-bold text-[#17251B]">Nutrient Requirements (kg/ha)</h2>
+              <div class="mt-4 overflow-x-auto">
+                <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
+                  <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
+                    <tr>
+                      <th class="px-4 py-3">Nutrient</th>
+                      <th class="px-4 py-3">Baseline</th>
+                      <th class="px-4 py-3">Credits</th>
+                      <th class="px-4 py-3">Remaining</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#E2E8E0]">
+                    <tr>
+                      <td class="px-4 py-3 font-semibold">Nitrogen (N)</td>
+                      <td class="px-4 py-3">{{ req.baseline.N }} kg/ha</td>
+                      <td class="px-4 py-3">{{ req.previousCredits.N }} kg/ha</td>
+                      <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.N }} kg/ha</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-semibold">Phosphate (P₂O₅)</td>
+                      <td class="px-4 py-3">{{ req.baseline.P2O5 }} kg/ha</td>
+                      <td class="px-4 py-3">{{ req.previousCredits.P2O5 }} kg/ha</td>
+                      <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.P2O5 }} kg/ha</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-semibold">Potash (K₂O)</td>
+                      <td class="px-4 py-3">{{ req.baseline.K2O }} kg/ha</td>
+                      <td class="px-4 py-3">{{ req.previousCredits.K2O }} kg/ha</td>
+                      <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.K2O }} kg/ha</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
+            <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+            <div class="mt-4 overflow-x-auto">
+              <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
+                <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
+                  <tr>
+                    <th class="px-4 py-3">Fertilizer</th>
+                    <th class="px-4 py-3">Grade</th>
+                    <th class="px-4 py-3">Per Acre</th>
+                    <th class="px-4 py-3">Per Hectare</th>
+                    <th class="px-4 py-3">Field Total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E2E8E0]">
+                  @for (prod of agro.fertilizerProducts; track prod.productId) {
+                    <tr>
+                      <td class="px-4 py-3 font-semibold text-[#17251B]">{{ prod.fertilizerName }}</td>
+                      <td class="px-4 py-3 text-[#64748B]">{{ prod.grade }}</td>
+                      <td class="px-4 py-3">{{ prod.kgPerAcre }} kg/acre</td>
+                      <td class="px-4 py-3">{{ prod.kgPerHectare }} kg/ha</td>
+                      <td class="px-4 py-3 font-bold text-[#166534]">{{ prod.totalFieldKg }} kg</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
+            <button
+              type="button"
+              (click)="showTrace.set(!showTrace())"
+              class="flex w-full items-center justify-between text-left font-display text-base font-bold text-[#17251B]"
+            >
+              <span>How This Was Calculated (Calculation Trace)</span>
+              <span class="text-xs font-semibold text-[#166534]">
+                {{ showTrace() ? 'Hide −' : 'Show +' }}
+              </span>
+            </button>
+            @if (showTrace()) {
+              <pre class="mt-4 overflow-x-auto rounded-xl bg-[#F8FAF5] p-4 text-xs text-[#17251B]">{{ agro.calculationTrace | json }}</pre>
+            }
+          </section>
+        }
+      } @else if (result(); as data) {
         @if (data.isDemo) {
           <app-demo-banner
             message="DEMONSTRATION REPORT: These values and fertilizer recommendations are illustrative sample fixtures, not personalized agricultural advice."
@@ -300,9 +489,12 @@ export class ResultsComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
+  readonly demoEnabled = environment.demoMode;
   readonly result = this.analysisState.analysisResult;
+  readonly agronomyResult = this.analysisState.agronomyResult;
   readonly confirmResetOpen = signal(false);
   readonly saving = signal(false);
+  readonly showTrace = signal(false);
 
   readonly npkChartConfig = computed<ChartConfiguration>(() => {
     const statuses = this.result()?.nutrientStatuses ?? [];
@@ -362,6 +554,10 @@ export class ResultsComponent {
       },
     };
   });
+
+  loadDemoResult(): void {
+    this.analysisState.loadSampleAnalysisResult();
+  }
 
   printReport(): void {
     if (typeof window !== 'undefined' && typeof window.print === 'function') {
