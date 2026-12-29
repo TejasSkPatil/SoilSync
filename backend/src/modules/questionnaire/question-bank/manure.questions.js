@@ -1,0 +1,42 @@
+export const MANURE_QUESTIONS = [
+  {
+    id: 'organic_manure_applied',
+    category: 'manure',
+    title: 'Have you applied any organic manure or compost?',
+    description: 'Includes farmyard manure (FYM), vermicompost, or green manure.',
+    whyAsking: 'Organic inputs improve soil structure and supply slow-release nutrients.',
+    type: 'yes_no',
+    required: true,
+    priority: 11,
+    allowUnknown: true,
+    options: [
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+      { value: 'unknown', label: 'Not Sure' },
+    ],
+  },
+  {
+    id: 'organic_applications',
+    category: 'manure',
+    title: 'Share details of the organic manure applied',
+    description: 'Add manure type, approximate quantity, unit, and timing.',
+    whyAsking: 'Helps record organic matter additions accurately.',
+    type: 'repeatable_group',
+    required: false,
+    priority: 11,
+    allowUnknown: false,
+    dependencies: [
+      { questionId: 'organic_manure_applied', equals: 'yes' },
+    ],
+    options: [
+      { value: 'fym', label: 'Farmyard manure (FYM)' },
+      { value: 'compost', label: 'Compost' },
+      { value: 'vermicompost', label: 'Vermicompost' },
+      { value: 'poultry_manure', label: 'Poultry manure' },
+      { value: 'green_manure', label: 'Green manure' },
+      { value: 'other', label: 'Other' },
+      { value: 'unknown', label: 'Not Sure' },
+    ],
+    units: ['kg', 'tonnes', 'kg/acre', 'tonnes/acre', 'tonnes/hectare', 'tractor_loads', 'carts'],
+  },
+];

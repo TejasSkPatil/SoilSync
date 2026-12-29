@@ -33,5 +33,6 @@ export function errorHandler(err, req, res, _next) {
       statusCode >= HTTP_STATUS.INTERNAL_SERVER_ERROR
         ? 'An unexpected server error occurred. Please try again later.'
         : err.message,
+    ...(err.details !== undefined ? { details: err.details } : {}),
   });
 }
