@@ -166,6 +166,7 @@ npm run build
 - **Phase 3 (Complete Frontend Development):** Completed. See [docs/phase-3.md](docs/phase-3.md), [docs/frontend-architecture.md](docs/frontend-architecture.md), and [docs/frontend-routes.md](docs/frontend-routes.md).
 - **Phase 4 (Gemini Soil Report Extraction & Architecture):** Completed. See [docs/phases/phase-4.md](docs/phases/phase-4.md), [docs/api/soil-report-api.md](docs/api/soil-report-api.md), and [AGENTS.md](AGENTS.md).
 - **Phase 5 (AI-Powered Dynamic Farming Questionnaire):** Completed. See [docs/phases/phase-5.md](docs/phases/phase-5.md), [docs/api/questionnaire-api.md](docs/api/questionnaire-api.md), and [docs/architecture/questionnaire-architecture.md](docs/architecture/questionnaire-architecture.md).
+- **Phase 6 (Agronomic Fertilizer Calculation Engine):** Completed. See [docs/phases/phase-6.md](docs/phases/phase-6.md), [docs/api/agronomy-api.md](docs/api/agronomy-api.md), and [docs/agronomy/crop-coverage.md](docs/agronomy/crop-coverage.md).
 
 ## Future Roadmap
 
