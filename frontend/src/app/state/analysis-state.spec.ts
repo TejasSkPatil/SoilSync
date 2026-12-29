@@ -24,11 +24,11 @@ describe('Soil Validation & AnalysisStateService', () => {
     expect(reportService.validateReportFile(emptyFile)).toContain('empty');
 
     const badType = new File(['hello'], 'notes.txt', { type: 'text/plain' });
-    expect(reportService.validateReportFile(badType)).toContain('Unsupported file format');
+    expect(reportService.validateReportFile(badType)).toContain('Please upload a PDF, JPG or PNG soil report');
 
     const bigBuffer = new Uint8Array(11 * 1024 * 1024);
     const bigFile = new File([bigBuffer], 'large.pdf', { type: 'application/pdf' });
-    expect(reportService.validateReportFile(bigFile, 10)).toContain('10 MB');
+    expect(reportService.validateReportFile(bigFile, 10)).toContain('exceeds the supported file size');
 
     const validFile = new File(['%PDF-1.4'], 'soil-card.pdf', { type: 'application/pdf' });
     expect(reportService.validateReportFile(validFile, 10)).toBeNull();

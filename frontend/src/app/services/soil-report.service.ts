@@ -1,31 +1,122 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { ApiService } from './api.service';
-import { ApiResponse, SoilParameter } from '../models';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Observable, catchError, map, of } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { ApiResponse, ExtractionResponseData, SoilParameter } from '../models';
+
+export interface ExtractionProgressEvent {
+  stage: 'uploading' | 'processing' | 'done';
+  uploadPercent?: number;
+  response?: ApiResponse<ExtractionResponseData>;
+}
+
+export interface ValidationPayloadItem {
+  key: string;
+  value: number | string | null;
+  unit?: string | null;
+  originalValue?: number | string | null;
+  originalUnit?: string | null;
+}
+
+export interface ValidationResponseData {
+  valid: boolean;
+  parameters: Array<{
+    key: string;
+    value: number | string | null;
+    unit: string | null;
+    verificationStatus: string;
+    warnings: string[];
+    errors: string[];
+  }>;
+  warnings: string[];
+  errors: string[];
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class SoilReportService {
-  private readonly api = inject(ApiService);
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl.replace(/\/+$/, '');
 
-  extractReport(file: File): Observable<ApiResponse<{ parameters: SoilParameter[] }>> {
+  extractReport(file: File, consent: boolean): Observable<ExtractionProgressEvent> {
     const formData = new FormData();
     formData.append('report', file);
-    return this.api.post<FormData, ApiResponse<{ parameters: SoilParameter[] }>>(
-      '/extract',
-      formData,
-      (err) => ({
-        success: false,
-        error: {
-          code: err?.status === 404 ? 'NOT_IMPLEMENTED' : 'BACKEND_UNAVAILABLE',
-          message:
-            err?.status === 404
-              ? 'AI report extraction endpoint (/api/extract) is scheduled for Phase 4.'
-              : 'Unable to reach the backend extraction service.',
-        },
-      })
-    );
+    formData.append('consent', consent ? 'true' : 'false');
+
+    return this.http
+      .post<ApiResponse<ExtractionResponseData>>(
+        `${this.baseUrl}/soil-reports/extract`,
+        formData,
+        {
+          reportProgress: true,
+          observe: 'events',
+        }
+      )
+      .pipe(
+        map((event): ExtractionProgressEvent => {
+          if (event.type === HttpEventType.UploadProgress) {
+            const percent = event.total
+              ? Math.round((100 * event.loaded) / event.total)
+              : undefined;
+            return { stage: 'uploading', uploadPercent: percent };
+          }
+          if (event.type === HttpEventType.Response) {
+            return {
+              stage: 'done',
+              response: event.body ?? {
+                success: false,
+                error: {
+                  code: 'INVALID_EXTRACTION_RESPONSE',
+                  message: 'Empty response received from extraction service.',
+                },
+              },
+            };
+          }
+          return { stage: 'processing' };
+        }),
+        catchError((err: HttpErrorResponse): Observable<ExtractionProgressEvent> => {
+          const apiError = err?.error?.error;
+          return of({
+            stage: 'done',
+            response: {
+              success: false,
+              error: {
+                code: apiError?.code || 'AI_SERVICE_UNAVAILABLE',
+                message:
+                  apiError?.message ||
+                  'AI report reading is temporarily unavailable. You can still enter your soil values manually.',
+                details: apiError?.details,
+              },
+            },
+          });
+        })
+      );
+  }
+
+  validateReviewedParameters(
+    parameters: ValidationPayloadItem[]
+  ): Observable<ApiResponse<ValidationResponseData>> {
+    return this.http
+      .post<ApiResponse<ValidationResponseData>>(
+        `${this.baseUrl}/soil-reports/validate`,
+        { parameters }
+      )
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          const apiError = err?.error?.error;
+          return of({
+            success: false,
+            error: {
+              code: apiError?.code || 'BACKEND_UNAVAILABLE',
+              message:
+                apiError?.message ||
+                'Unable to validate soil parameters with the backend right now.',
+              details: apiError?.details,
+            },
+          });
+        })
+      );
   }
 
   validateReportFile(file: File | null, maxSizeMb = 10): string | null {
@@ -37,14 +128,14 @@ export class SoilReportService {
     }
     const maxBytes = maxSizeMb * 1024 * 1024;
     if (file.size > maxBytes) {
-      return `File size exceeds the ${maxSizeMb} MB limit. Please upload a smaller file.`;
+      return 'Your report exceeds the supported file size. Please choose a smaller file.';
     }
     const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
     const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
     const lowerName = file.name.toLowerCase();
     const hasValidExt = allowedExtensions.some((ext) => lowerName.endsWith(ext));
     if (!allowedMimeTypes.includes(file.type) && !hasValidExt) {
-      return 'Unsupported file format. Please upload a PDF, JPG, JPEG, or PNG file.';
+      return 'Please upload a PDF, JPG or PNG soil report.';
     }
     return null;
   }
@@ -54,5 +145,15 @@ export class SoilReportService {
       return of(URL.createObjectURL(file));
     }
     return of(null);
+  }
+
+  toValidationPayload(params: SoilParameter[]): ValidationPayloadItem[] {
+    return params.map((p) => ({
+      key: p.key,
+      value: p.measurement.value,
+      unit: p.measurement.unit,
+      originalValue: p.measurement.originalValue ?? null,
+      originalUnit: p.measurement.originalUnit ?? null,
+    }));
   }
 }

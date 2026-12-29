@@ -1,14 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { SOIL_PARAMETER_DEFINITIONS, SoilParameterDefinition } from '../../core';
+import { createEmptySoilParameters } from '../../core';
 import { SoilParameter, SoilUnit } from '../../models';
 import { ToastService } from '../../services';
 import { AnalysisStateService } from '../../state/analysis-state.service';
@@ -16,36 +8,17 @@ import {
   ConfirmationDialogComponent,
   IconComponent,
   ProgressStepperComponent,
+  SoilParameterFieldComponent,
 } from '../../shared';
-
-function optionalNumericRangeValidator(min?: number, max?: number) {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const raw = control.value;
-    if (raw === null || raw === undefined || raw === '') {
-      return null;
-    }
-    const num = Number(raw);
-    if (Number.isNaN(num)) {
-      return { invalidNumber: true };
-    }
-    if (min !== undefined && num < min) {
-      return { minVal: { min } };
-    }
-    if (max !== undefined && num > max) {
-      return { maxVal: { max } };
-    }
-    return null;
-  };
-}
 
 @Component({
   selector: 'app-manual-entry',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
     RouterLink,
     ProgressStepperComponent,
     ConfirmationDialogComponent,
+    SoilParameterFieldComponent,
     IconComponent,
   ],
   template: `
@@ -70,46 +43,21 @@ function optionalNumericRangeValidator(min?: number, max?: number) {
           </div>
         }
 
-        <form [formGroup]="soilForm" (ngSubmit)="onSubmit()" class="mt-8 space-y-8">
+        <div class="mt-8 space-y-8">
           <!-- Primary Nutrients -->
           <div>
             <h2 class="font-display text-lg font-bold text-[#166534]">
               Primary Nutrients (NPK)
             </h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-3">
-              @for (def of primaryDefs; track def.key) {
-                <ng-container
-                  [formGroupName]="def.key"
-                >
-                  <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
-                    <label [for]="'input-' + def.key" class="block text-sm font-semibold text-[#17251B]">
-                      {{ def.label }}
-                    </label>
-                    <div class="mt-2 flex gap-2">
-                      <input
-                        [id]="'input-' + def.key"
-                        type="number"
-                        step="any"
-                        formControlName="value"
-                        placeholder="e.g. 195"
-                        class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
-                      />
-                      <select
-                        formControlName="unit"
-                        [attr.aria-label]="def.label + ' unit'"
-                        class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-2.5 text-xs font-medium text-[#17251B] focus:border-[#166534] focus:outline-none"
-                      >
-                        @for (u of def.allowedUnits; track u) {
-                          <option [value]="u">{{ u }}</option>
-                        }
-                      </select>
-                    </div>
-                    <p class="mt-1.5 text-xs text-[#64748B]">{{ def.helperText }}</p>
-                    @if (getFieldError(def.key); as err) {
-                      <p class="mt-1 text-xs font-medium text-[#DC2626]">{{ err }}</p>
-                    }
-                  </div>
-                </ng-container>
+            <div class="mt-4 space-y-3">
+              @for (param of primaryParams(); track param.key) {
+                <app-soil-parameter-field
+                  [parameter]="param"
+                  placeholder="e.g. 195"
+                  [validationError]="getFieldError(param)"
+                  (valueChanged)="onValueChange(param.key, $event)"
+                  (unitChanged)="onUnitChange(param.key, $event)"
+                />
               }
             </div>
           </div>
@@ -119,36 +67,15 @@ function optionalNumericRangeValidator(min?: number, max?: number) {
             <h2 class="font-display text-lg font-bold text-[#166534]">
               Soil Properties
             </h2>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-              @for (def of propertyDefs; track def.key) {
-                <div [formGroupName]="def.key" class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
-                  <label [for]="'input-' + def.key" class="block text-sm font-semibold text-[#17251B]">
-                    {{ def.label }}
-                  </label>
-                  <div class="mt-2 flex gap-2">
-                    <input
-                      [id]="'input-' + def.key"
-                      type="number"
-                      step="any"
-                      formControlName="value"
-                      placeholder="Leave blank if unavailable"
-                      class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
-                    />
-                    <select
-                      formControlName="unit"
-                      [attr.aria-label]="def.label + ' unit'"
-                      class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-2.5 text-xs font-medium text-[#17251B] focus:border-[#166534] focus:outline-none"
-                    >
-                      @for (u of def.allowedUnits; track u) {
-                        <option [value]="u">{{ u }}</option>
-                      }
-                    </select>
-                  </div>
-                  <p class="mt-1.5 text-xs text-[#64748B]">{{ def.helperText }}</p>
-                  @if (getFieldError(def.key); as err) {
-                    <p class="mt-1 text-xs font-medium text-[#DC2626]">{{ err }}</p>
-                  }
-                </div>
+            <div class="mt-4 space-y-3">
+              @for (param of propertyParams(); track param.key) {
+                <app-soil-parameter-field
+                  [parameter]="param"
+                  placeholder="Leave blank if unavailable"
+                  [validationError]="getFieldError(param)"
+                  (valueChanged)="onValueChange(param.key, $event)"
+                  (unitChanged)="onUnitChange(param.key, $event)"
+                />
               }
             </div>
           </div>
@@ -168,36 +95,15 @@ function optionalNumericRangeValidator(min?: number, max?: number) {
             </button>
 
             @if (showMicronutrients()) {
-              <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @for (def of microDefs; track def.key) {
-                  <div [formGroupName]="def.key" class="rounded-xl border border-[#E2E8E0] bg-white p-4">
-                    <label [for]="'input-' + def.key" class="block text-sm font-semibold text-[#17251B]">
-                      {{ def.label }}
-                    </label>
-                    <div class="mt-2 flex gap-2">
-                      <input
-                        [id]="'input-' + def.key"
-                        type="number"
-                        step="any"
-                        formControlName="value"
-                        placeholder="Optional"
-                        class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] px-3 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
-                      />
-                      <select
-                        formControlName="unit"
-                        [attr.aria-label]="def.label + ' unit'"
-                        class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] px-2.5 text-xs font-medium text-[#17251B]"
-                      >
-                        @for (u of def.allowedUnits; track u) {
-                          <option [value]="u">{{ u }}</option>
-                        }
-                      </select>
-                    </div>
-                    <p class="mt-1.5 text-xs text-[#64748B]">{{ def.helperText }}</p>
-                    @if (getFieldError(def.key); as err) {
-                      <p class="mt-1 text-xs font-medium text-[#DC2626]">{{ err }}</p>
-                    }
-                  </div>
+              <div class="mt-4 space-y-3">
+                @for (param of microParams(); track param.key) {
+                  <app-soil-parameter-field
+                    [parameter]="param"
+                    placeholder="Optional"
+                    [validationError]="getFieldError(param)"
+                    (valueChanged)="onValueChange(param.key, $event)"
+                    (unitChanged)="onUnitChange(param.key, $event)"
+                  />
                 }
               </div>
             }
@@ -222,14 +128,15 @@ function optionalNumericRangeValidator(min?: number, max?: number) {
             </div>
 
             <button
-              type="submit"
+              type="button"
+              (click)="onSubmit()"
               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D]"
             >
               Continue to Verification
               <app-icon name="chevron-right" sizeClass="h-4 w-4" />
             </button>
           </div>
-        </form>
+        </div>
       </div>
 
       <app-confirmation-dialog
@@ -245,106 +152,111 @@ function optionalNumericRangeValidator(min?: number, max?: number) {
   `,
 })
 export class ManualEntryComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
   private readonly analysisState = inject(AnalysisStateService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
-  readonly primaryDefs = SOIL_PARAMETER_DEFINITIONS.filter((d) => d.category === 'primary');
-  readonly propertyDefs = SOIL_PARAMETER_DEFINITIONS.filter((d) => d.category === 'property');
-  readonly microDefs = SOIL_PARAMETER_DEFINITIONS.filter((d) => d.category === 'secondary_micro');
-
+  readonly params = signal<SoilParameter[]>([]);
   readonly showMicronutrients = signal(false);
   readonly confirmClearOpen = signal(false);
   readonly formError = signal<string | null>(null);
 
-  soilForm!: FormGroup;
+  readonly primaryParams = computed(() =>
+    this.params().filter((p) => p.category === 'primary')
+  );
+  readonly propertyParams = computed(() =>
+    this.params().filter((p) => p.category === 'property')
+  );
+  readonly microParams = computed(() =>
+    this.params().filter((p) => p.category === 'secondary_micro')
+  );
 
   ngOnInit(): void {
     const existing = this.analysisState.soilParameters();
-    const group: Record<string, FormGroup> = {};
-
-    for (const def of SOIL_PARAMETER_DEFINITIONS) {
-      const current = existing.find((p) => p.key === def.key);
-      group[def.key] = this.fb.group({
-        value: [
-          current?.measurement.value ?? null,
-          [optionalNumericRangeValidator(def.min, def.max)],
-        ],
-        unit: [current?.measurement.unit ?? def.defaultUnit, [Validators.required]],
-      });
-    }
-
-    this.soilForm = this.fb.group(group);
+    this.params.set(
+      existing.map((p) => ({
+        ...p,
+        measurement: { ...p.measurement },
+      }))
+    );
   }
 
-  getFieldError(key: string): string | null {
-    const control = this.soilForm.get(`${key}.value`);
-    if (!control || !control.errors) return null;
-    if (control.errors['invalidNumber']) return 'Please enter a valid number.';
-    if (control.errors['minVal']) {
-      return `Value cannot be less than ${control.errors['minVal'].min}.`;
+  onValueChange(key: string, rawVal: number | string | null): void {
+    const hasValue = rawVal !== null && rawVal !== undefined && rawVal !== '';
+    const numericValue = hasValue ? Number(rawVal) : null;
+
+    this.params.update((list) =>
+      list.map((p) =>
+        p.key === key
+          ? {
+              ...p,
+              measurement: {
+                ...p.measurement,
+                value: numericValue,
+                originalValue: numericValue,
+              },
+              source: 'manual',
+              status: hasValue ? 'entered_manually' : 'missing',
+            }
+          : p
+      )
+    );
+  }
+
+  onUnitChange(key: string, unit: string): void {
+    this.params.update((list) =>
+      list.map((p) =>
+        p.key === key
+          ? {
+              ...p,
+              measurement: {
+                ...p.measurement,
+                unit: unit as SoilUnit,
+                originalUnit: unit as SoilUnit,
+              },
+            }
+          : p
+      )
+    );
+  }
+
+  getFieldError(p: SoilParameter): string | null {
+    const val = p.measurement.value;
+    if (val === null) return null;
+    if (Number.isNaN(val)) return 'Please enter a valid number.';
+    if (p.min !== undefined && val < p.min) {
+      return `Value cannot be less than ${p.min}.`;
     }
-    if (control.errors['maxVal']) {
-      return `Value cannot exceed ${control.errors['maxVal'].max}.`;
+    if (p.max !== undefined && val > p.max) {
+      return `Value cannot exceed ${p.max}.`;
     }
-    return 'Invalid value.';
+    return null;
   }
 
   clearForm(): void {
-    for (const def of SOIL_PARAMETER_DEFINITIONS) {
-      this.soilForm.get(def.key)?.patchValue({
-        value: null,
-        unit: def.defaultUnit,
-      });
-    }
+    this.params.set(createEmptySoilParameters());
     this.formError.set(null);
     this.confirmClearOpen.set(false);
     this.toast.show('Soil entry form cleared.', 'info');
   }
 
   onSubmit(): void {
-    if (this.soilForm.invalid) {
-      this.soilForm.markAllAsTouched();
-      this.formError.set('Please fix the highlighted validation errors before continuing.');
-      return;
+    const list = this.params();
+    for (const p of list) {
+      const err = this.getFieldError(p);
+      if (err) {
+        this.formError.set(`${p.label}: ${err}`);
+        return;
+      }
     }
 
-    const updatedParams: SoilParameter[] = SOIL_PARAMETER_DEFINITIONS.map(
-      (def: SoilParameterDefinition) => {
-        const rawVal = this.soilForm.get(`${def.key}.value`)?.value;
-        const unit = this.soilForm.get(`${def.key}.unit`)?.value as SoilUnit;
-        const hasValue = rawVal !== null && rawVal !== undefined && rawVal !== '';
-        const numericValue = hasValue ? Number(rawVal) : null;
-
-        return {
-          key: def.key,
-          label: def.label,
-          symbol: def.symbol,
-          category: def.category,
-          measurement: {
-            value: numericValue,
-            unit,
-            originalValue: numericValue,
-            originalUnit: unit,
-          },
-          status: hasValue ? 'entered_manually' : 'missing',
-          allowedUnits: def.allowedUnits,
-          helperText: def.helperText,
-          min: def.min,
-          max: def.max,
-        };
-      }
-    );
-
-    const anyEntered = updatedParams.some((p) => p.measurement.value !== null);
-    if (!anyEntered) {
+    if (!list.some((p) => p.measurement.value !== null)) {
       this.formError.set('Please enter at least one soil parameter before continuing.');
       return;
     }
 
     this.formError.set(null);
-    this.analysisState.setManualSoilParameters(updatedParams);
+    this.analysisState.setManualSoilParameters(list);
     this.router.navigate(['/verify']);
   }
 }

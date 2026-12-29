@@ -1,11 +1,16 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
   AnalysisResult,
+  ExtractedSample,
+  ExtractionResponseData,
   FarmDetails,
   SoilParameter,
   SoilReport,
 } from '../models';
-import { createEmptySoilParameters } from '../core/config/soil-parameters.config';
+import {
+  SOIL_PARAMETER_DEFINITIONS,
+  createEmptySoilParameters,
+} from '../core/config/soil-parameters.config';
 import {
   DEMO_ANALYSIS_RESULT,
   DEMO_FARM_DETAILS,
@@ -40,6 +45,9 @@ export class AnalysisStateService {
   readonly selectedFile = signal<File | null>(null);
   readonly filePreviewUrl = signal<string | null>(null);
   readonly reportSource = signal<'upload' | 'manual' | 'demo' | null>(null);
+  readonly consentConfirmed = signal<boolean>(false);
+  readonly extractionResult = signal<ExtractionResponseData | null>(null);
+  readonly selectedSampleIndex = signal<number>(1);
   readonly soilParameters = signal<SoilParameter[]>(createEmptySoilParameters());
   readonly verifiedByUser = signal<boolean>(false);
   readonly farmDetails = signal<FarmDetails>(createEmptyFarmDetails());
@@ -52,6 +60,7 @@ export class AnalysisStateService {
   readonly hasSoilInput = computed(() => {
     return (
       this.selectedFile() !== null ||
+      this.extractionResult() !== null ||
       this.soilParameters().some((p) => p.measurement.value !== null)
     );
   });
@@ -63,7 +72,12 @@ export class AnalysisStateService {
     return Boolean(farm.crop && farm.area && farm.area > 0 && farm.location.state && farm.location.district);
   });
 
+  readonly availableSamples = computed<ExtractedSample[]>(() => {
+    return this.extractionResult()?.samples ?? [];
+  });
+
   setUploadedFile(file: File, previewUrl: string | null): void {
+    this.clearUploadedFile();
     this.selectedFile.set(file);
     this.filePreviewUrl.set(previewUrl);
     this.reportSource.set('upload');
@@ -81,7 +95,76 @@ export class AnalysisStateService {
     this.filePreviewUrl.set(null);
   }
 
+  setExtractionResult(data: ExtractionResponseData): void {
+    this.extractionResult.set(data);
+    this.reportSource.set('upload');
+    this.verifiedByUser.set(false);
+    this.isDemoActive.set(false);
+    const firstSample = data.samples?.[0];
+    if (firstSample) {
+      this.applySampleToParameters(firstSample.sampleIndex);
+    }
+    this.invalidateResults();
+  }
+
+  applySampleToParameters(sampleIndex: number): void {
+    const extraction = this.extractionResult();
+    const sample = extraction?.samples.find((s) => s.sampleIndex === sampleIndex);
+    if (!sample) return;
+
+    this.selectedSampleIndex.set(sampleIndex);
+    const baseParams = createEmptySoilParameters();
+
+    const merged = baseParams.map((base) => {
+      const extracted = sample.parameters.find((p) => p.key === base.key);
+      if (!extracted) {
+        return {
+          ...base,
+          status: 'missing' as const,
+        };
+      }
+
+      const def = SOIL_PARAMETER_DEFINITIONS.find((d) => d.key === base.key);
+      const numericVal =
+        typeof extracted.value === 'number'
+          ? extracted.value
+          : extracted.value !== null && !Number.isNaN(Number(extracted.value))
+            ? Number(extracted.value)
+            : null;
+      const unit = extracted.unit || def?.defaultUnit || base.measurement.unit;
+      const allowedUnits = unit && !base.allowedUnits.includes(unit)
+        ? [...base.allowedUnits, unit]
+        : base.allowedUnits;
+
+      return {
+        ...base,
+        originalLabel: extracted.originalLabel ?? null,
+        rawValue: extracted.rawValue ?? null,
+        basis: extracted.basis ?? null,
+        measurementType: extracted.measurementType ?? null,
+        qualifier: extracted.qualifier ?? null,
+        laboratoryStatus: extracted.laboratoryStatus ?? null,
+        sourcePage: extracted.sourcePage ?? null,
+        source: extracted.source,
+        warnings: extracted.warnings ?? [],
+        allowedUnits,
+        measurement: {
+          value: numericVal,
+          unit,
+          originalValue: numericVal,
+          originalUnit: extracted.originalUnit ?? unit,
+        },
+        status: extracted.verificationStatus,
+      };
+    });
+
+    this.soilParameters.set(merged);
+    this.verifiedByUser.set(false);
+    this.invalidateResults();
+  }
+
   setManualSoilParameters(params: SoilParameter[]): void {
+    this.extractionResult.set(null);
     this.soilParameters.set(params);
     this.reportSource.set('manual');
     this.verifiedByUser.set(false);
@@ -102,6 +185,7 @@ export class AnalysisStateService {
 
   loadSampleReportForVerification(): void {
     this.clearUploadedFile();
+    this.extractionResult.set(null);
     this.soilParameters.set(createDemoSoilParameters());
     this.reportSource.set('demo');
     this.verifiedByUser.set(false);
@@ -142,6 +226,9 @@ export class AnalysisStateService {
   resetAll(): void {
     this.clearUploadedFile();
     this.reportSource.set(null);
+    this.consentConfirmed.set(false);
+    this.extractionResult.set(null);
+    this.selectedSampleIndex.set(1);
     this.soilParameters.set(createEmptySoilParameters());
     this.verifiedByUser.set(false);
     this.farmDetails.set(createEmptyFarmDetails());
