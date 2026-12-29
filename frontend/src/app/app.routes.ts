@@ -1,18 +1,86 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './pages/home/home.component';
-import { UploadReportComponent } from './pages/upload-report/upload-report.component';
-import { VerifyReportComponent } from './pages/verify-report/verify-report.component';
-import { QuestionnaireComponent } from './pages/questionnaire/questionnaire.component';
-import { ResultsComponent } from './pages/results/results.component';
-import { HistoryComponent } from './pages/history/history.component';
-import { NotFoundComponent } from './pages/not-found/not-found.component';
+import { questionnaireGuard, resultsGuard, verifyGuard } from './core';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'SoilSync — Home' },
-  { path: 'upload', component: UploadReportComponent, title: 'SoilSync — Upload Report' },
-  { path: 'verify', component: VerifyReportComponent, title: 'SoilSync — Verify Report' },
-  { path: 'questionnaire', component: QuestionnaireComponent, title: 'SoilSync — Questionnaire' },
-  { path: 'results', component: ResultsComponent, title: 'SoilSync — Results' },
-  { path: 'history', component: HistoryComponent, title: 'SoilSync — History' },
-  { path: '**', component: NotFoundComponent, title: 'SoilSync — Page Not Found' },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/home/home.component').then((m) => m.HomeComponent),
+    title: 'SoilSync — Home',
+  },
+  {
+    path: 'upload',
+    loadComponent: () =>
+      import('./pages/upload-report/upload-report.component').then(
+        (m) => m.UploadReportComponent
+      ),
+    title: 'SoilSync — Upload Soil Report',
+  },
+  {
+    path: 'manual-entry',
+    loadComponent: () =>
+      import('./pages/manual-entry/manual-entry.component').then(
+        (m) => m.ManualEntryComponent
+      ),
+    title: 'SoilSync — Manual Soil Entry',
+  },
+  {
+    path: 'verify',
+    canActivate: [verifyGuard],
+    loadComponent: () =>
+      import('./pages/verify-report/verify-report.component').then(
+        (m) => m.VerifyReportComponent
+      ),
+    title: 'SoilSync — Verify Soil Parameters',
+  },
+  {
+    path: 'questionnaire',
+    canActivate: [questionnaireGuard],
+    loadComponent: () =>
+      import('./pages/questionnaire/questionnaire.component').then(
+        (m) => m.QuestionnaireComponent
+      ),
+    title: 'SoilSync — Farming Questionnaire',
+  },
+  {
+    path: 'results',
+    canActivate: [resultsGuard],
+    loadComponent: () =>
+      import('./pages/results/results.component').then((m) => m.ResultsComponent),
+    title: 'SoilSync — Analysis Results',
+  },
+  {
+    path: 'history',
+    loadComponent: () =>
+      import('./pages/history/history.component').then((m) => m.HistoryComponent),
+    title: 'SoilSync — My Reports',
+  },
+  {
+    path: 'history/:id',
+    loadComponent: () =>
+      import('./pages/report-detail/report-detail.component').then(
+        (m) => m.ReportDetailComponent
+      ),
+    title: 'SoilSync — Report Details',
+  },
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('./pages/about/about.component').then((m) => m.AboutComponent),
+    title: 'SoilSync — About',
+  },
+  {
+    path: 'help',
+    loadComponent: () =>
+      import('./pages/help/help.component').then((m) => m.HelpComponent),
+    title: 'SoilSync — Help & FAQ',
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./pages/not-found/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
+    title: 'SoilSync — Page Not Found',
+  },
 ];

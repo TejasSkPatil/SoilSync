@@ -2,21 +2,77 @@
 
 @theme {
   --color-forest: #166534;
+  --color-forest-dark: #14532D;
   --color-leaf: #22C55E;
   --color-mint: #DCFCE7;
+  --color-pale-green: #F0FDF4;
   --color-canvas: #F8FAF5;
+  --color-surface: #FFFFFF;
   --color-earth: #92400E;
-  --color-ink: #1F2937;
+  --color-ink: #17251B;
+  --color-muted: #64748B;
+  --color-border: #E2E8E0;
+  --color-warning: #D97706;
+  --color-error: #DC2626;
+  --color-info: #2563EB;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Poppins', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --ss-primary: #166534;
+  --ss-primary-dark: #14532D;
+  --ss-secondary: #22C55E;
+  --ss-light-green: #DCFCE7;
+  --ss-pale-green: #F0FDF4;
+  --ss-bg: #F8FAF5;
+  --ss-surface: #FFFFFF;
+  --ss-earth: #92400E;
+  --ss-text: #17251B;
+  --ss-text-secondary: #64748B;
+  --ss-border: #E2E8E0;
+  --ss-warning: #D97706;
+  --ss-error: #DC2626;
+  --ss-info: #2563EB;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-sans);
-  background-color: #F8FAF5;
-  color: #1F2937;
+  background-color: var(--ss-bg);
+  color: var(--ss-text);
+  overflow-x: hidden;
 }
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
 }
