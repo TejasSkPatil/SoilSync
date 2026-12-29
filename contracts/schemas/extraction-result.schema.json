@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/extraction-result.schema.json",
+  "title": "SoilExtractionResult",
+  "type": "object",
+  "required": ["documentType", "extractionStatus", "reportMetadata", "samples"],
+  "properties": {
+    "documentType": { "type": "string" },
+    "language": { "type": ["string", "null"] },
+    "extractionStatus": {
+      "type": "string",
+      "enum": ["pending", "processing", "extracted", "partial", "needs_review", "unsupported", "failed"]
+    },
+    "reportMetadata": {
+      "type": "object",
+      "properties": {
+        "sampleDate": { "type": ["string", "null"] },
+        "reportDate": { "type": ["string", "null"] },
+        "laboratoryName": { "type": ["string", "null"] },
+        "testingMethod": { "type": ["string", "null"] },
+        "samplingDepth": { "type": ["string", "null"] },
+        "cropMentioned": { "type": ["string", "null"] }
+      }
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sampleIndex", "parameters", "missingParameters", "warnings"],
+        "properties": {
+          "sampleIndex": { "type": "integer", "minimum": 1 },
+          "sampleLabel": { "type": ["string", "null"] },
+          "parameters": {
+            "type": "array",
+            "items": { "$ref": "./soil-parameter.schema.json" }
+          },
+          "missingParameters": { "type": "array", "items": { "type": "string" } },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

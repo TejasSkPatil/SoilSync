@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: SoilSync API
+  version: 0.4.0
+  description: SoilSync Express API contract for health checks and Gemini soil report extraction.
+paths:
+  /api/health:
+    get:
+      summary: Backend health status
+      responses:
+        '200':
+          description: Service is healthy
+  /api/health/database:
+    get:
+      summary: MongoDB connectivity status
+      responses:
+        '200':
+          description: Database connected
+        '503':
+          description: Database unavailable or not configured
+  /api/health/ml:
+    get:
+      summary: ML service connectivity status
+      responses:
+        '200':
+          description: ML service reachable
+        '503':
+          description: ML service unreachable
+  /api/soil-reports/extract:
+    post:
+      summary: Extract structured soil parameters from an uploaded PDF or image report
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [report, consent]
+              properties:
+                report:
+                  type: string
+                  format: binary
+                consent:
+                  type: string
+                  enum: ['true']
+      responses:
+        '200':
+          description: Extraction succeeded
+        '400':
+          description: Validation or file error
+        '422':
+          description: Unsupported or unreadable document
+        '503':
+          description: AI service unavailable
+  /api/soil-reports/validate:
+    post:
+      summary: Validate user-reviewed soil measurements and units
+      responses:
+        '200':
+          description: Validation completed
+        '400':
+          description: Invalid measurement payload

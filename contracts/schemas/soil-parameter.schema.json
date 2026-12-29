@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/soil-parameter.schema.json",
+  "title": "ExtractedSoilParameter",
+  "type": "object",
+  "required": ["key", "displayName", "value", "source", "verificationStatus", "warnings"],
+  "properties": {
+    "key": { "type": "string" },
+    "displayName": { "type": "string" },
+    "originalLabel": { "type": ["string", "null"] },
+    "rawValue": { "type": ["string", "null"] },
+    "value": { "type": ["number", "string", "null"] },
+    "unit": { "type": ["string", "null"] },
+    "originalUnit": { "type": ["string", "null"] },
+    "basis": { "type": ["string", "null"] },
+    "measurementType": { "type": ["string", "null"] },
+    "qualifier": { "type": ["string", "null"] },
+    "laboratoryStatus": { "type": ["string", "null"] },
+    "sourcePage": { "type": ["integer", "null"] },
+    "source": { "type": "string", "enum": ["gemini", "manual", "user_corrected"] },
+    "verificationStatus": {
+      "type": "string",
+      "enum": ["unverified", "missing", "unreadable", "ambiguous", "invalid", "corrected", "verified"]
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}
