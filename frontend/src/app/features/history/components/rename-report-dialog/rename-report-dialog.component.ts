@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -64,6 +64,13 @@ export class RenameReportDialogComponent implements OnChanges {
   ngOnChanges(): void {
     if (this.open) {
       this.titleInput.set(this.currentTitle || '');
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.open) {
+      this.cancelled.emit();
     }
   }
 

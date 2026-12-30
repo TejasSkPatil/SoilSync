@@ -8,9 +8,9 @@ import {
   ViewChild,
   input,
 } from '@angular/core';
-import { Chart, ChartConfiguration, registerables } from 'chart.js';
+import type { Chart, ChartConfiguration } from 'chart.js';
 
-Chart.register(...registerables);
+let chartJsRegistered = false;
 
 @Component({
   selector: 'app-chart-container',
@@ -54,11 +54,16 @@ export class ChartContainerComponent implements AfterViewInit, OnChanges, OnDest
     this.chart?.destroy();
   }
 
-  private renderChart(): void {
+  private async renderChart(): Promise<void> {
     if (!this.canvasRef?.nativeElement) return;
+    const { Chart: ChartCtor, registerables } = await import('chart.js');
+    if (!chartJsRegistered) {
+      ChartCtor.register(...registerables);
+      chartJsRegistered = true;
+    }
     this.chart?.destroy();
     const ctx = this.canvasRef.nativeElement.getContext('2d');
     if (!ctx) return;
-    this.chart = new Chart(ctx, this.config());
+    this.chart = new ChartCtor(ctx, this.config());
   }
 }

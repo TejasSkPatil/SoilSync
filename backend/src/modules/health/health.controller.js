@@ -9,6 +9,24 @@ export const getHealth = asyncHandler(async (_req, res) => {
   return sendHealthPayload(res, HTTP_STATUS.OK, getApiHealthStatus());
 });
 
+export const getLiveHealth = asyncHandler(async (_req, res) => {
+  return sendHealthPayload(res, HTTP_STATUS.OK, {
+    status: 'alive',
+    service: 'soilsync-backend',
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
+});
+
+export const getReadyHealth = asyncHandler(async (_req, res) => {
+  const dbHealth = await getDatabaseHealthStatus();
+  return sendHealthPayload(res, HTTP_STATUS.OK, {
+    status: 'ready',
+    service: 'soilsync-backend',
+    databaseConnected: Boolean(dbHealth.connected),
+    databaseStatus: dbHealth.status,
+  });
+});
+
 export const getDatabaseHealth = asyncHandler(async (_req, res) => {
   const dbHealth = await getDatabaseHealthStatus();
   const statusCode = dbHealth.connected

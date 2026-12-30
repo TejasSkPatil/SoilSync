@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -101,6 +101,13 @@ export class SaveReportDialogComponent implements OnChanges {
     }
     if (!this.open) {
       this.consentChecked.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.open && !this.saving) {
+      this.cancelled.emit();
     }
   }
 

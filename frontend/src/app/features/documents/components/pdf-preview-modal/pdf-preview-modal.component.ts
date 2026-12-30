@@ -1,6 +1,7 @@
 import {
   Component,
   EventEmitter,
+  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -111,6 +112,13 @@ export class PdfPreviewModalComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeObjectUrl();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.open) {
+      this.closed.emit();
+    }
   }
 
   printPreview(): void {

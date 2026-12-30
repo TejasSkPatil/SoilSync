@@ -68,19 +68,24 @@ async function waitForMongoReady(uri, timeoutMs = 15000) {
 
 describe('Phase 8: MongoDB Persistence, Ownership Isolation & PDF Generation', () => {
   beforeAll(async () => {
-    mongodProc = spawn('mongod', [
-      '--dbpath',
-      TEST_DB_DIR,
-      '--port',
-      String(TEST_MONGO_PORT),
-      '--bind_ip',
-      '127.0.0.1',
-      '--noauth',
-      '--quiet',
-    ]);
+    const externalUri = process.env.MONGODB_TEST_URI;
+    if (externalUri) {
+      await waitForMongoReady(externalUri);
+    } else {
+      mongodProc = spawn('mongod', [
+        '--dbpath',
+        TEST_DB_DIR,
+        '--port',
+        String(TEST_MONGO_PORT),
+        '--bind_ip',
+        '127.0.0.1',
+        '--noauth',
+        '--quiet',
+      ]);
 
-    const uri = `mongodb://127.0.0.1:${TEST_MONGO_PORT}/soilsync_test`;
-    await waitForMongoReady(uri);
+      const uri = `mongodb://127.0.0.1:${TEST_MONGO_PORT}/soilsync_test`;
+      await waitForMongoReady(uri);
+    }
     await ReportModel.init();
     await AnonymousSessionModel.init();
     await AnalysisHandleModel.init();

@@ -71,7 +71,7 @@ import {
               @for (param of propertyParams(); track param.key) {
                 <app-soil-parameter-field
                   [parameter]="param"
-                  placeholder="Leave blank if unavailable"
+                  placeholder="Optional"
                   [validationError]="getFieldError(param)"
                   (valueChanged)="onValueChange(param.key, $event)"
                   (unitChanged)="onUnitChange(param.key, $event)"

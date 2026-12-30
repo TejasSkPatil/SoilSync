@@ -9,12 +9,17 @@
     "dev:backend": "npm --prefix backend run dev",
     "dev:ml": "cd ml-model && .venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000 --reload",
     "build": "npm --prefix frontend run build",
+    "typecheck": "npm --prefix frontend exec -- tsc -p frontend/tsconfig.app.json --noEmit",
     "test": "npm run test:backend && npm run test:frontend && npm run test:ml",
-    "test:agronomy": "npm --prefix backend test -- tests/agronomy.test.js",
+    "test:agronomy": "npm --prefix backend test -- tests/agronomy.test.js tests/phase9-audit.test.js",
+    "test:database": "npm --prefix backend test -- tests/reports-mongodb.test.js",
     "test:reports": "npm --prefix backend test -- tests/reports-mongodb.test.js",
+    "test:pdf": "npm --prefix backend test -- tests/reports-mongodb.test.js -t \"PDF\"",
+    "test:integration": "npm --prefix backend test -- tests/recommendations.test.js tests/phase9-audit.test.js",
     "test:backend": "npm --prefix backend test",
     "test:frontend": "npm --prefix frontend test -- --watch=false",
     "test:ml": "cd ml-model && .venv/bin/pytest -v",
+    "validate": "npm run typecheck && npm run build && npm test && npm run pdf:sample",
     "pdf:sample": "node scripts/generate-sample-pdf.mjs"
   },
   "devDependencies": {

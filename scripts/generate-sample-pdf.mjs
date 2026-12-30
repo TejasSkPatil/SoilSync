@@ -20,11 +20,11 @@ const syntheticContext = {
   soil: {
     selectedSampleIndex: 1,
     verifiedParameters: [
-      { key: 'nitrogen', label: 'Nitrogen', measurement: { value: 210, unit: 'kg/ha', basis: 'available' } },
-      { key: 'phosphorus', label: 'Phosphorus', measurement: { value: 18, unit: 'kg/ha', basis: 'available' } },
-      { key: 'potassium', label: 'Potassium', measurement: { value: 190, unit: 'kg/ha', basis: 'available' } },
-      { key: 'ph', label: 'Soil pH', measurement: { value: 6.8, unit: 'pH' } },
-      { key: 'organicCarbon', label: 'Organic Carbon', measurement: { value: 0.62, unit: '%' } },
+      { key: 'nitrogen', value: 210, unit: 'kg/ha' },
+      { key: 'phosphorus', value: 18, unit: 'kg/ha' },
+      { key: 'potassium', value: 190, unit: 'kg/ha' },
+      { key: 'ph', value: 6.8, unit: 'pH' },
+      { key: 'organicCarbon', value: 0.62, unit: '%' },
     ],
   },
   previousFertilizer: { applied: false, products: [] },
