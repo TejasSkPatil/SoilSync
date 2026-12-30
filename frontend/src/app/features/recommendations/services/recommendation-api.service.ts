@@ -6,6 +6,7 @@ import { ApiResponse } from '../../../models';
 import { NormalizedFarmingContext } from '../../questionnaire/models/questionnaire-api.model';
 
 export interface UnifiedRecommendationResult {
+  analysisId?: string;
   status: 'ready' | 'incomplete' | 'needs_review' | 'unsupported' | 'invalid' | 'experimental';
   actionable: boolean;
   farmSummary: {
@@ -130,6 +131,9 @@ export class RecommendationApiService {
         {
           farmingContext,
           bagWeightKg,
+        },
+        {
+          withCredentials: true,
         }
       )
       .pipe(

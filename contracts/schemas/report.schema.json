@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/report.schema.json",
+  "title": "SoilSync Saved Report Detail",
+  "type": "object",
+  "required": [
+    "reportId",
+    "title",
+    "favorite",
+    "reportType",
+    "recommendationStatus",
+    "schemaVersion",
+    "analyzedAt",
+    "versions",
+    "snapshot"
+  ],
+  "properties": {
+    "reportId": { "type": "string" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "favorite": { "type": "boolean" },
+    "reportType": { "type": "string", "enum": ["soil_analysis"] },
+    "recommendationStatus": {
+      "type": "string",
+      "enum": ["ready", "needs_review", "unsupported_crop", "insufficient_data", "validation_failed"]
+    },
+    "schemaVersion": { "type": "string" },
+    "analyzedAt": { "type": ["string", "null"], "format": "date-time" },
+    "createdAt": { "type": ["string", "null"], "format": "date-time" },
+    "updatedAt": { "type": ["string", "null"], "format": "date-time" },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "calculationEngine": { "type": ["string", "null"] },
+        "agriculturalGuideline": { "type": ["string", "null"] },
+        "fertilizerCatalog": { "type": ["string", "null"] },
+        "mlModel": { "type": ["string", "null"] },
+        "geminiPrompt": { "type": ["string", "null"] },
+        "documentTemplate": { "type": ["string", "null"] }
+      }
+    },
+    "snapshot": {
+      "$ref": "./recommendation-result.schema.json"
+    }
+  }
+}

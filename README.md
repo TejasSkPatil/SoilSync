@@ -19,7 +19,7 @@ An AI-powered soil analysis and fertilizer recommendation system designed for In
 
 ## Architecture Diagram
 
-```
+```l
 ┌──────────────────────┐       /api/* proxy        ┌──────────────────────┐
 │   Angular Frontend   │ ────────────────────────▶ │   Express Backend    │
 │   (localhost:4200)   │                           │   (localhost:5000)   │
@@ -168,9 +168,11 @@ npm run build
 - **Phase 5 (AI-Powered Dynamic Farming Questionnaire):** Completed. See [docs/phases/phase-5.md](docs/phases/phase-5.md), [docs/api/questionnaire-api.md](docs/api/questionnaire-api.md), and [docs/architecture/questionnaire-architecture.md](docs/architecture/questionnaire-architecture.md).
 - **Phase 6 (Agronomic Fertilizer Calculation Engine):** Completed. See [docs/phases/phase-6.md](docs/phases/phase-6.md), [docs/api/agronomy-api.md](docs/api/agronomy-api.md), and [docs/agronomy/crop-coverage.md](docs/agronomy/crop-coverage.md).
 - **Phase 7 (AI, ML & Agronomic Recommendation Integration):** Completed. See [docs/phases/phase-7.md](docs/phases/phase-7.md), [docs/api/recommendation-api.md](docs/api/recommendation-api.md), and [docs/architecture/recommendation-architecture.md](docs/architecture/recommendation-architecture.md).
+- **Phase 8 (MongoDB Report Persistence, Anonymous Ownership & PDF Generation):** Completed. See [docs/phases/phase-8.md](docs/phases/phase-8.md), [docs/api/reports-api.md](docs/api/reports-api.md), [docs/database/mongodb-architecture.md](docs/database/mongodb-architecture.md), and [docs/architecture/document-generation.md](docs/architecture/document-generation.md).
 
 ## Future Roadmap
 
 - **Phase 2:** Soil report upload, Gemini AI parameter extraction, and parameter verification UI.
 - **Phase 3:** Personalized farmer questionnaire, ML model training, and verified fertilizer calculation engine.
 - **Phase 4:** Results dashboard, analysis history, and multi-language farmer support.
+

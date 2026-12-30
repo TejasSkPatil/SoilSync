@@ -55,6 +55,14 @@ export const routes: Routes = [
     title: 'SoilSync — My Reports',
   },
   {
+    path: 'history/compare',
+    loadComponent: () =>
+      import('./features/history/pages/report-comparison/report-comparison.component').then(
+        (m) => m.ReportComparisonComponent
+      ),
+    title: 'SoilSync — Compare Reports',
+  },
+  {
     path: 'history/:id',
     loadComponent: () =>
       import('./pages/report-detail/report-detail.component').then(

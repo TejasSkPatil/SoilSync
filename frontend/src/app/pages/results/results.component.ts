@@ -1,8 +1,12 @@
 import { DatePipe, JsonPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { environment } from '../../../environments/environment';
+import { DocumentDownloadService } from '../../features/documents/services/document-download.service';
+import { PdfPreviewModalComponent } from '../../features/documents/components/pdf-preview-modal/pdf-preview-modal.component';
+import { SaveReportDialogComponent } from '../../features/history/components/save-report-dialog/save-report-dialog.component';
+import { ReportHistoryService } from '../../features/history/services/report-history.service';
 import { NutrientRating } from '../../models';
 import { RecommendationService, ToastService } from '../../services';
 import { AnalysisStateService } from '../../state/analysis-state.service';
@@ -25,6 +29,8 @@ import {
     DemoBannerComponent,
     ChartContainerComponent,
     ConfirmationDialogComponent,
+    SaveReportDialogComponent,
+    PdfPreviewModalComponent,
     IconComponent,
   ],
   template: `
@@ -93,6 +99,32 @@ import {
             </div>
 
             <div class="mt-8 flex flex-wrap gap-3 border-t border-[#E2E8E0] pt-6">
+              @if (!historicalMode && rec.analysisId) {
+                @if (savedId(); as sid) {
+                  <a
+                    [routerLink]="['/history', sid]"
+                    class="inline-flex min-h-[44px] items-center rounded-xl bg-[#DCFCE7] px-4 py-2 text-sm font-semibold text-[#166534]"
+                  >
+                    Saved &bull; View Report
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="openSaveDialog()"
+                    class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
+                  >
+                    Save Report
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="downloadUnifiedPdf(rec)"
+                  [disabled]="pdfGenerating()"
+                  class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
+                >
+                  {{ pdfGenerating() ? 'Preparing PDF...' : 'Download PDF' }}
+                </button>
+              }
               <a
                 routerLink="/verify"
                 class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
@@ -137,6 +169,40 @@ import {
                 </p>
               </div>
               <div class="no-print flex flex-wrap gap-2">
+                @if (!historicalMode && rec.analysisId) {
+                  @if (savedId(); as sid) {
+                    <a
+                      [routerLink]="['/history', sid]"
+                      class="inline-flex min-h-[44px] items-center rounded-xl bg-[#DCFCE7] px-4 py-2 text-sm font-semibold text-[#166534]"
+                    >
+                      Saved &bull; View Report
+                    </a>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="openSaveDialog()"
+                      class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
+                    >
+                      Save Report
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="previewUnifiedPdf(rec)"
+                    [disabled]="pdfGenerating()"
+                    class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Preview PDF
+                  </button>
+                  <button
+                    type="button"
+                    (click)="downloadUnifiedPdf(rec)"
+                    [disabled]="pdfGenerating()"
+                    class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    {{ pdfGenerating() ? 'Preparing PDF...' : 'Download PDF' }}
+                  </button>
+                }
                 <button
                   type="button"
                   (click)="printReport()"
@@ -145,13 +211,15 @@ import {
                   <app-icon name="printer" sizeClass="h-4 w-4" />
                   Print
                 </button>
-                <button
-                  type="button"
-                  (click)="confirmResetOpen.set(true)"
-                  class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Start New Analysis
-                </button>
+                @if (!historicalMode) {
+                  <button
+                    type="button"
+                    (click)="confirmResetOpen.set(true)"
+                    class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Start New Analysis
+                  </button>
+                }
               </div>
             </div>
           </header>
@@ -539,22 +607,66 @@ import {
         (confirmed)="startNewAnalysis()"
         (cancelled)="confirmResetOpen.set(false)"
       />
+
+      <app-save-report-dialog
+        [open]="saveDialogOpen()"
+        [defaultTitle]="defaultReportTitle()"
+        [saving]="saving()"
+        [errorMessage]="saveError()"
+        (confirmed)="confirmSaveUnified($event)"
+        (cancelled)="saveDialogOpen.set(false)"
+      />
+
+      <app-pdf-preview-modal
+        [open]="pdfModalOpen()"
+        [title]="defaultReportTitle()"
+        [filename]="pdfModalFilename()"
+        [pdfBlob]="pdfModalBlob()"
+        [loading]="pdfGenerating()"
+        [errorMessage]="pdfError()"
+        (downloadClicked)="downloadModalPdf()"
+        (closed)="pdfModalOpen.set(false)"
+      />
     </section>
   `,
 })
 export class ResultsComponent {
   private readonly analysisState = inject(AnalysisStateService);
   private readonly recommendationService = inject(RecommendationService);
+  private readonly historyApi = inject(ReportHistoryService);
+  private readonly docService = inject(DocumentDownloadService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+
+  @Input() historicalMode = false;
+  @Input() savedReportId: string | null = null;
 
   readonly demoEnabled = environment.demoMode;
   readonly result = this.analysisState.analysisResult;
   readonly unifiedResult = this.analysisState.unifiedRecommendation;
   readonly confirmResetOpen = signal(false);
   readonly saving = signal(false);
+  readonly saveDialogOpen = signal(false);
+  readonly saveError = signal<string | null>(null);
+  readonly savedId = signal<string | null>(null);
+  readonly pdfGenerating = signal(false);
+  readonly pdfModalOpen = signal(false);
+  readonly pdfModalFilename = signal('SoilSync_Report.pdf');
+  readonly pdfModalBlob = signal<Blob | null>(null);
+  readonly pdfError = signal<string | null>(null);
   readonly showTrace = signal(false);
   readonly displayUnit = signal<'acre' | 'hectare' | 'total'>('acre');
+  private pendingIdempotencyKey: string | null = null;
+
+  readonly defaultReportTitle = computed(() => {
+    const rec = this.unifiedResult();
+    if (!rec) return 'Soil Analysis Report';
+    const crop = rec.farmSummary.crop
+      ? rec.farmSummary.crop.charAt(0).toUpperCase() + rec.farmSummary.crop.slice(1)
+      : 'Soil';
+    const season = rec.farmSummary.season ? ` — ${rec.farmSummary.season}` : '';
+    return `${crop} Soil Analysis${season}`;
+  });
 
   readonly npkChartConfig = computed<ChartConfiguration>(() => {
     const statuses = this.result()?.nutrientStatuses ?? [];
@@ -622,6 +734,105 @@ export class ResultsComponent {
   printReport(): void {
     if (typeof window !== 'undefined' && typeof window.print === 'function') {
       window.print();
+    }
+  }
+
+  openSaveDialog(): void {
+    this.saveError.set(null);
+    if (!this.pendingIdempotencyKey) {
+      this.pendingIdempotencyKey =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `save_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    this.saveDialogOpen.set(true);
+  }
+
+  confirmSaveUnified(payload: { title: string; saveConsent: true }): void {
+    const rec = this.unifiedResult();
+    if (!rec?.analysisId) return;
+
+    this.saving.set(true);
+    this.saveError.set(null);
+
+    this.historyApi
+      .saveReport({
+        analysisId: rec.analysisId,
+        title: payload.title,
+        saveConsent: true,
+        idempotencyKey: this.pendingIdempotencyKey || undefined,
+      })
+      .subscribe((res) => {
+        this.saving.set(false);
+        if (res.success && res.data) {
+          this.savedId.set(res.data.reportId);
+          this.saveDialogOpen.set(false);
+          this.pendingIdempotencyKey = null;
+          this.toast.show('Report saved to your history.', 'success');
+        } else {
+          this.saveError.set(
+            res.error?.message ||
+              "Your analysis is still available, but we couldn't save the report. Please try again."
+          );
+        }
+      });
+  }
+
+  downloadUnifiedPdf(rec: NonNullable<ReturnType<typeof this.unifiedResult>>): void {
+    const sid = this.savedReportId || this.savedId();
+    const obs$ = sid
+      ? this.docService.fetchSavedReportPdf(sid, false)
+      : rec.analysisId
+        ? this.docService.fetchAnalysisPdf(rec.analysisId)
+        : null;
+    if (!obs$) return;
+
+    this.pdfGenerating.set(true);
+    obs$.subscribe({
+      next: ({ blob, filename }) => {
+        this.pdfGenerating.set(false);
+        this.docService.triggerBrowserDownload(blob, filename);
+        this.toast.show('Your SoilSync report is ready.', 'success');
+      },
+      error: () => {
+        this.pdfGenerating.set(false);
+        this.toast.show('Your PDF could not be generated. Please try again.', 'warning');
+      },
+    });
+  }
+
+  previewUnifiedPdf(rec: NonNullable<ReturnType<typeof this.unifiedResult>>): void {
+    const sid = this.savedReportId || this.savedId();
+    const obs$ = sid
+      ? this.docService.fetchSavedReportPdf(sid, true)
+      : rec.analysisId
+        ? this.docService.fetchAnalysisPdf(rec.analysisId)
+        : null;
+    if (!obs$) return;
+
+    this.pdfModalBlob.set(null);
+    this.pdfError.set(null);
+    this.pdfGenerating.set(true);
+    this.pdfModalOpen.set(true);
+
+    obs$.subscribe({
+      next: ({ blob, filename }) => {
+        this.pdfGenerating.set(false);
+        this.pdfModalFilename.set(filename);
+        this.pdfModalBlob.set(blob);
+      },
+      error: () => {
+        this.pdfGenerating.set(false);
+        this.pdfError.set('Your PDF could not be generated. Please try again.');
+      },
+    });
+  }
+
+  downloadModalPdf(): void {
+    const blob = this.pdfModalBlob();
+    if (blob) {
+      this.docService.triggerBrowserDownload(blob, this.pdfModalFilename());
+      this.toast.show('Your SoilSync report is ready.', 'success');
     }
   }
 

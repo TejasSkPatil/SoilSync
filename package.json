@@ -11,9 +11,11 @@
     "build": "npm --prefix frontend run build",
     "test": "npm run test:backend && npm run test:frontend && npm run test:ml",
     "test:agronomy": "npm --prefix backend test -- tests/agronomy.test.js",
+    "test:reports": "npm --prefix backend test -- tests/reports-mongodb.test.js",
     "test:backend": "npm --prefix backend test",
     "test:frontend": "npm --prefix frontend test -- --watch=false",
-    "test:ml": "cd ml-model && .venv/bin/pytest -v"
+    "test:ml": "cd ml-model && .venv/bin/pytest -v",
+    "pdf:sample": "node scripts/generate-sample-pdf.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
