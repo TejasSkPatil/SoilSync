@@ -15,7 +15,8 @@ SoilSync combines **Google Gemini** soil-report extraction, an adaptive farming 
 - **Soil Report Upload & Manual Entry:** Upload PDF, JPEG, or PNG soil health reports (validated via magic bytes, PDF page limits, and image dimensions) or enter parameters manually, with full user verification before calculation.
 - **Adaptive Farming Questionnaire:** Collects crop, growth stage, field area (acres/hectares), location, season, irrigation method, previous fertilizers, and organic manure credits.
 - **Deterministic Agronomic Engine:** Computes ICAR Soil Health Card classifications, nutrient credits, product quantities, bag counts, and split application schedules—withholding actionable doses when guidelines are `pending_review`.
-- **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` session cookies (SHA-256 hashed server-side), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
+- **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` guest cookies or authenticated user accounts (`soilsync_auth`), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
+- **Farmer Accounts, Google Sign-In & Cross-Device Access:** Supports Argon2id email/password registration & login, email verification, password reset, Google Identity Services sign-in, guest-to-account report migration, farmer profile preferences, and a personalized `/dashboard`.
 - **Branded A4 PDF Reports:** Generates printable, offline-capable PDFs (`PDFKit`) from saved reports or unsaved trusted analyses without calling Gemini or ML.
 
 ---

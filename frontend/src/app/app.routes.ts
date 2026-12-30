@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { questionnaireGuard, resultsGuard, verifyGuard } from './core';
+import {
+  authGuard,
+  guestGuard,
+  questionnaireGuard,
+  resultsGuard,
+  verifyGuard,
+} from './core';
 
 export const routes: Routes = [
   {
@@ -81,6 +87,80 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/help/help.component').then((m) => m.HelpComponent),
     title: 'SoilSync — Help & FAQ',
+  },
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/login/login.component').then((m) => m.LoginComponent),
+    title: 'SoilSync — Sign In',
+  },
+  {
+    path: 'register',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/register/register.component').then((m) => m.RegisterComponent),
+    title: 'SoilSync — Create Account',
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/pages/forgot-password/forgot-password.component').then(
+        (m) => m.ForgotPasswordComponent
+      ),
+    title: 'SoilSync — Forgot Password',
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./features/auth/pages/reset-password/reset-password.component').then(
+        (m) => m.ResetPasswordComponent
+      ),
+    title: 'SoilSync — Reset Password',
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./features/auth/pages/verify-email/verify-email.component').then(
+        (m) => m.VerifyEmailComponent
+      ),
+    title: 'SoilSync — Verify Email',
+  },
+  {
+    path: 'dashboard',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/dashboard/pages/dashboard/dashboard.component').then(
+        (m) => m.DashboardComponent
+      ),
+    title: 'SoilSync — Farmer Dashboard',
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/pages/profile/profile.component').then(
+        (m) => m.ProfileComponent
+      ),
+    title: 'SoilSync — Farmer Profile',
+  },
+  {
+    path: 'profile/edit',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/pages/profile/profile.component').then(
+        (m) => m.ProfileComponent
+      ),
+    title: 'SoilSync — Edit Profile',
+  },
+  {
+    path: 'settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/pages/settings/settings.component').then(
+        (m) => m.SettingsComponent
+      ),
+    title: 'SoilSync — Account Settings',
   },
   {
     path: '**',

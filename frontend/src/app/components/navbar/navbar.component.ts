@@ -1,6 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { APP_CONSTANTS, NAV_LINKS } from '../../core';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { APP_CONSTANTS, AuthStateService, NAV_LINKS } from '../../core';
 import { BrandLogoComponent } from '../../shared';
 
 @Component({
@@ -39,6 +39,60 @@ import { BrandLogoComponent } from '../../shared';
                 {{ link.label }}
               </a>
             }
+          }
+          @if (auth.isAuthenticated()) {
+            <a
+              routerLink="/dashboard"
+              routerLinkActive="bg-[#DCFCE7] text-[#166534] font-semibold"
+              class="rounded-xl px-3.5 py-2 text-sm font-medium text-[#17251B] transition-colors hover:bg-[#DCFCE7]/60 hover:text-[#166534]"
+            >
+              Dashboard
+            </a>
+            <div class="relative">
+              <button
+                type="button"
+                (click)="profileMenuOpen.set(!profileMenuOpen())"
+                class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#17251B] hover:bg-[#F8FAF5]"
+              >
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]">
+                  {{ (auth.user()?.displayName || 'F').charAt(0).toUpperCase() }}
+                </span>
+                <span>{{ auth.user()?.displayName }}</span>
+              </button>
+              @if (profileMenuOpen()) {
+                <div class="absolute right-0 mt-1.5 w-44 rounded-xl border border-[#E2E8E0] bg-white py-1.5 shadow-lg">
+                  <a
+                    routerLink="/profile"
+                    (click)="profileMenuOpen.set(false)"
+                    class="block px-4 py-2 text-xs font-medium text-[#17251B] hover:bg-[#F8FAF5]"
+                  >
+                    My Profile
+                  </a>
+                  <a
+                    routerLink="/settings"
+                    (click)="profileMenuOpen.set(false)"
+                    class="block px-4 py-2 text-xs font-medium text-[#17251B] hover:bg-[#F8FAF5]"
+                  >
+                    Account Settings
+                  </a>
+                  <button
+                    type="button"
+                    (click)="signOut()"
+                    class="block w-full px-4 py-2 text-left text-xs font-semibold text-[#DC2626] hover:bg-red-50"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <a
+              routerLink="/login"
+              routerLinkActive="bg-[#DCFCE7] text-[#166534] font-semibold"
+              class="rounded-xl px-3.5 py-2 text-sm font-medium text-[#166534] transition-colors hover:bg-[#DCFCE7]/60"
+            >
+              Sign In
+            </a>
           }
           <a
             routerLink="/upload"
@@ -94,6 +148,44 @@ import { BrandLogoComponent } from '../../shared';
                 </a>
               }
             }
+            @if (auth.isAuthenticated()) {
+              <a
+                routerLink="/dashboard"
+                (click)="closeMobileMenu()"
+                class="min-h-[44px] flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-[#17251B]"
+              >
+                Dashboard
+              </a>
+              <a
+                routerLink="/profile"
+                (click)="closeMobileMenu()"
+                class="min-h-[44px] flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-[#17251B]"
+              >
+                My Profile
+              </a>
+              <a
+                routerLink="/settings"
+                (click)="closeMobileMenu()"
+                class="min-h-[44px] flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-[#17251B]"
+              >
+                Account Settings
+              </a>
+              <button
+                type="button"
+                (click)="signOut(); closeMobileMenu()"
+                class="min-h-[44px] flex items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#DC2626]"
+              >
+                Sign Out
+              </button>
+            } @else {
+              <a
+                routerLink="/login"
+                (click)="closeMobileMenu()"
+                class="min-h-[44px] flex items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-[#166534]"
+              >
+                Sign In
+              </a>
+            }
             <a
               routerLink="/upload"
               (click)="closeMobileMenu()"
@@ -108,9 +200,12 @@ import { BrandLogoComponent } from '../../shared';
   `,
 })
 export class NavbarComponent {
+  readonly auth = inject(AuthStateService);
+  private readonly router = inject(Router);
   readonly appConstants = APP_CONSTANTS;
   readonly navLinks = NAV_LINKS;
   readonly mobileMenuOpen = signal(false);
+  readonly profileMenuOpen = signal(false);
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update((open) => !open);
@@ -118,5 +213,12 @@ export class NavbarComponent {
 
   closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
+  }
+
+  signOut(): void {
+    this.profileMenuOpen.set(false);
+    this.auth.logout().subscribe(() => {
+      this.router.navigate(['/']);
+    });
   }
 }
