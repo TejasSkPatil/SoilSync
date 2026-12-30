@@ -1,62 +1,195 @@
 openapi: 3.0.3
 info:
   title: SoilSync API
-  version: 0.4.0
-  description: SoilSync Express API contract for health checks and Gemini soil report extraction.
+  version: 1.0.0
+  description: >-
+    REST API for SoilSync — AI-assisted soil report extraction, dynamic farming
+    questionnaire, deterministic agronomic fertilizer calculation, ML assistance,
+    owner-scoped MongoDB report persistence, and branded A4 PDF generation.
+servers:
+  - url: http://localhost:5000/api
+    description: Local Express development server
 paths:
-  /api/health:
+  /health:
     get:
-      summary: Backend health status
+      summary: Service health metadata
       responses:
         '200':
-          description: Service is healthy
-  /api/health/database:
+          description: Service metadata
+  /health/live:
     get:
-      summary: MongoDB connectivity status
+      summary: Lightweight liveness probe
       responses:
         '200':
-          description: Database connected
+          description: Alive
+  /health/ready:
+    get:
+      summary: Readiness probe with database connection status
+      responses:
+        '200':
+          description: Ready
+  /health/database:
+    get:
+      summary: MongoDB Atlas connectivity health
+      responses:
+        '200':
+          description: Connected
         '503':
-          description: Database unavailable or not configured
-  /api/health/ml:
+          description: Disconnected or not configured
+  /health/ml:
     get:
-      summary: ML service connectivity status
+      summary: FastAPI ML microservice reachability
       responses:
         '200':
-          description: ML service reachable
+          description: Reachable
         '503':
-          description: ML service unreachable
-  /api/soil-reports/extract:
+          description: Unreachable
+  /soil-reports/extract:
     post:
-      summary: Extract structured soil parameters from an uploaded PDF or image report
+      summary: Upload and extract soil measurements using Gemini AI
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [report, consent]
               properties:
                 report:
                   type: string
                   format: binary
-                consent:
-                  type: string
-                  enum: ['true']
       responses:
         '200':
-          description: Extraction succeeded
+          description: Extracted measurements
         '400':
-          description: Validation or file error
-        '422':
-          description: Unsupported or unreadable document
-        '503':
-          description: AI service unavailable
-  /api/soil-reports/validate:
+          description: Invalid or unsupported file
+        '429':
+          description: Gemini quota exceeded
+  /questionnaire/options:
+    get:
+      summary: Public questionnaire reference options
+      responses:
+        '200':
+          description: Reference options
+  /questionnaire/start:
     post:
-      summary: Validate user-reviewed soil measurements and units
+      summary: Start adaptive farming questionnaire
       responses:
         '200':
-          description: Validation completed
-        '400':
-          description: Invalid measurement payload
+          description: First question step
+  /questionnaire/next:
+    post:
+      summary: Advance questionnaire based on current answers
+      responses:
+        '200':
+          description: Next question or completion state
+  /agronomy/coverage:
+    get:
+      summary: Supported crop and region agronomic guideline matrix
+      responses:
+        '200':
+          description: Coverage matrix
+  /recommendations/capabilities:
+    get:
+      summary: Current orchestration capabilities (ML, Gemini, Agronomy)
+      responses:
+        '200':
+          description: Capabilities payload
+  /recommendations/validate:
+    post:
+      summary: Validate farming context without running ML or Gemini
+      responses:
+        '200':
+          description: Validation result
+  /recommendations/generate:
+    post:
+      summary: Generate unified recommendation and issue trusted analysisId handle
+      responses:
+        '200':
+          description: Unified recommendation with optional analysisId
+  /reports:
+    get:
+      summary: List paginated lightweight report summaries for current session owner
+      responses:
+        '200':
+          description: Paginated summaries
+    post:
+      summary: Save trusted server-generated recommendation snapshot
+      responses:
+        '201':
+          description: Report saved
+        '200':
+          description: Idempotent duplicate save
+        '503':
+          description: Database unavailable
+  /reports/compare:
+    post:
+      summary: Compare two owned reports side by side
+      responses:
+        '200':
+          description: Compatibility-checked comparison
+  /reports/{reportId}:
+    get:
+      summary: Retrieve immutable saved report snapshot
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report detail
+        '404':
+          description: Report not found or unauthorized
+    patch:
+      summary: Update allowlisted metadata (title, favorite)
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated summary
+    delete:
+      summary: Permanently delete an owned report
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /reports/{reportId}/pdf:
+    get:
+      summary: Download saved report as A4 PDF
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: application/pdf attachment
+  /reports/{reportId}/pdf/preview:
+    get:
+      summary: Preview saved report as inline A4 PDF
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: application/pdf inline
+  /documents/analysis-pdf:
+    post:
+      summary: Download A4 PDF from an unsaved trusted analysisId
+      responses:
+        '200':
+          description: application/pdf attachment

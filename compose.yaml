@@ -1,0 +1,75 @@
+services:
+  ml-service:
+    build:
+      context: .
+      dockerfile: ml-model/Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
+    networks:
+      - soilsync-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 5000
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:4200}
+      MONGODB_URI: ${MONGODB_URI:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_TIMEOUT_MS: ${GEMINI_TIMEOUT_MS:-45000}
+      GEMINI_MAX_RETRIES: ${GEMINI_MAX_RETRIES:-2}
+      ML_SERVICE_URL: http://ml-service:8000
+      ML_REQUEST_TIMEOUT_MS: ${ML_REQUEST_TIMEOUT_MS:-10000}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-10}
+      REPORT_PAGE_SIZE: ${REPORT_PAGE_SIZE:-10}
+      REPORT_MAX_PAGE_SIZE: ${REPORT_MAX_PAGE_SIZE:-50}
+      PDF_GENERATION_TIMEOUT_MS: ${PDF_GENERATION_TIMEOUT_MS:-30000}
+      PDF_MAX_CONCURRENT_JOBS: ${PDF_MAX_CONCURRENT_JOBS:-2}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-soilsync_sid}
+      ANONYMOUS_SESSION_TTL_DAYS: ${ANONYMOUS_SESSION_TTL_DAYS:-90}
+      REPORT_RETENTION_DAYS: ${REPORT_RETENTION_DAYS:-365}
+      ENABLE_ML_ASSISTANCE: ${ENABLE_ML_ASSISTANCE:-true}
+      ENABLE_AI_EXPLANATIONS: ${ENABLE_AI_EXPLANATIONS:-true}
+      ENABLE_WEATHER_ASSISTANCE: ${ENABLE_WEATHER_ASSISTANCE:-false}
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    networks:
+      - soilsync-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - soilsync-net
+
+  mongo:
+    image: mongo:7
+    profiles: ["local-db"]
+    restart: unless-stopped
+    volumes:
+      - soilsync_mongo_data:/data/db
+    networks:
+      - soilsync-net
+
+networks:
+  soilsync-net:
+    driver: bridge
+
+volumes:
+  soilsync_mongo_data:

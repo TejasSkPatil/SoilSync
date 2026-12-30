@@ -1,0 +1,43 @@
+name: SoilSync Production Container & Deployment Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: Target deployment environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build-check:
+    name: Verify Production Container Builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build ML service container
+        run: docker build -f ml-model/Dockerfile -t soilsync-ml:ci .
+      - name: Build Backend container
+        run: docker build -f backend/Dockerfile -t soilsync-backend:ci .
+      - name: Build Frontend container
+        run: docker build -f frontend/Dockerfile -t soilsync-frontend:ci .
+
+  protected-deploy-gate:
+    name: Protected Environment Gate (${{ inputs.target_environment }})
+    needs: docker-build-check
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployment prerequisites
+        run: |
+          echo "Deployment gate approved for ${{ inputs.target_environment }}."
+          echo "Configure provider-specific deploy hooks (Render/Vercel/Container Registry) with environment secrets."

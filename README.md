@@ -1,188 +1,117 @@
 # SoilSync
 
-An AI-powered soil analysis and fertilizer recommendation system designed for Indian farmers.
+**AI-Assisted Soil Analysis and Fertilizer Recommendation Platform for Indian Farmers**
 
-## Project Objectives
+[![SoilSync CI](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml/badge.svg)](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml)
 
-- Enable farmers to upload Soil Health Cards or laboratory soil test reports.
-- Extract and verify key soil parameters (pH, Organic Carbon, N, P, K, and micronutrients).
-- Collect crop, farm area, and irrigation context through a simple questionnaire.
-- Combine Google Gemini AI, a custom Scikit-learn ML model, and a verified agricultural calculation engine to deliver practical fertilizer recommendations.
+SoilSync combines **Google Gemini** soil-report extraction, an adaptive farming questionnaire, a deterministic **Agronomic Calculation Engine**, optional **FastAPI/Scikit-learn** ML assistance, **MongoDB** owner-scoped report persistence, and branded A4 **PDFKit** report generation inside an **Angular 22 + Tailwind CSS** web application.
 
-## Technology Stack
+> **Agronomic Safety Principle:** Neither Gemini AI nor the ML microservice is permitted to invent or override fertilizer dosages. All nutrient balances, area conversions (`1 acre = 0.40468564224 ha`), and fertilizer product rates are computed deterministically by the backend agronomy engine.
 
-- **Frontend:** Angular (Standalone Components, Router, HttpClient) + Tailwind CSS
-- **Backend:** Node.js + Express.js + Mongoose + Zod + `@google/genai`
-- **Database:** MongoDB Atlas
-- **ML Service:** Python + FastAPI + Uvicorn + Scikit-learn
-- **CI/CD:** GitHub Actions
+---
 
-## Architecture Diagram
+## Key Features
 
-```l
-┌──────────────────────┐       /api/* proxy        ┌──────────────────────┐
-│   Angular Frontend   │ ────────────────────────▶ │   Express Backend    │
-│   (localhost:4200)   │                           │   (localhost:5000)   │
-└──────────────────────┘                           └──────────┬───────────┘
-                                                              │
-                         ┌────────────────────────────────────┼────────────────────────────────────┐
-                         ▼                                    ▼                                    ▼
-             ┌──────────────────────┐             ┌──────────────────────┐             ┌──────────────────────┐
-             │    MongoDB Atlas     │             │   Google Gemini API  │             │  FastAPI ML Service  │
-             │     (Mongoose)       │             │   (@google/genai)    │             │   (localhost:8000)   │
-             └──────────────────────┘             └──────────────────────┘             └──────────────────────┘
+- **Soil Report Upload & Manual Entry:** Upload PDF, JPEG, or PNG soil health reports (validated via magic bytes, PDF page limits, and image dimensions) or enter parameters manually, with full user verification before calculation.
+- **Adaptive Farming Questionnaire:** Collects crop, growth stage, field area (acres/hectares), location, season, irrigation method, previous fertilizers, and organic manure credits.
+- **Deterministic Agronomic Engine:** Computes ICAR Soil Health Card classifications, nutrient credits, product quantities, bag counts, and split application schedules—withholding actionable doses when guidelines are `pending_review`.
+- **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` session cookies (SHA-256 hashed server-side), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
+- **Branded A4 PDF Reports:** Generates printable, offline-capable PDFs (`PDFKit`) from saved reports or unsaved trusted analyses without calling Gemini or ML.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    B["Browser (Angular 22 SPA)"] -->|"HTTPS / Port 4200"| NGX["Nginx Reverse Proxy"]
+    NGX -->|"/api/*"| BE["Express API (Node.js 22 :5000)"]
+    BE -->|"Internal HTTP"| ML["FastAPI ML Service (Python 3.11 :8000)"]
+    BE -->|"Mongoose (TLS)"| MDB[("MongoDB Atlas / MongoDB 7")]
+    BE -->|"HTTPS"| GEM["Google Gemini API"]
 ```
 
-## Folder Structure
+---
 
-```
+## Repository Structure
+
+```text
 SoilSync/
-├── frontend/                  # Angular + Tailwind CSS application
-│   └── src/app/
-│       ├── core/
-│       ├── shared/
-│       ├── components/
-│       ├── pages/
-│       ├── services/
-│       └── models/
-├── backend/                   # Express.js API server
-│   ├── config/
-│   ├── controllers/
-│   ├── routes/
-│   ├── models/
-│   ├── services/
-│   ├── middleware/
-│   ├── utils/
-│   ├── tests/
-│   ├── app.js
-│   └── server.js
-├── ml-model/                  # Python FastAPI ML microservice
-│   ├── datasets/
-│   ├── notebooks/
-│   ├── models/
-│   ├── tests/
-│   ├── app.py
-│   ├── train.py
-│   ├── predict.py
-│   └── requirements.txt
-├── docs/                      # Phase documentation
-├── .github/workflows/         # GitHub Actions CI
-├── .env.example
-├── .gitignore
-└── package.json               # Root development & test scripts
+├── frontend/                 # Angular 22 + Tailwind CSS SPA + Dockerfile
+├── backend/                  # Express.js API, Agronomy Engine, Reports, PDFKit + Dockerfile
+├── ml-model/                 # Python 3.11 FastAPI inference service + Dockerfile
+├── contracts/                # Shared JSON schemas & OpenAPI 3.0.3 (openapi/soilsync.yaml)
+├── infrastructure/nginx/     # Same-origin Nginx reverse proxy config
+├── scripts/                  # Sample PDF generator, local benchmarks, deployment smoke test
+├── docs/                     # Architecture, API, Database, Quality, Deployment, Academic, User Guide
+├── compose.yaml              # Multi-container orchestration (frontend, backend, ml-service, optional mongo)
+└── .github/workflows/        # CI (ci.yml) & container/environment deployment gate (deployment.yml)
 ```
 
-## Prerequisites
+---
 
-- **Node.js** >= 20.x and **npm** >= 10.x
-- **Python** >= 3.11
-- **MongoDB Atlas** connection URI (optional for offline health checks)
-- **Google Gemini API Key** (optional for offline health checks)
+## Quick Start (Local Development)
 
-## Installation
+### Prerequisites
+- Node.js `>= 22` and npm
+- Python `3.11+` (for `ml-model/.venv`)
+- MongoDB (local `mongod` or MongoDB Atlas `MONGODB_URI`)
 
-1. **Install root dependencies:**
+### Setup & Run
+1. Copy `.env.example` to `.env` and configure any optional/required values (`MONGODB_URI`, `GEMINI_API_KEY`, `PORT=5050` on macOS if AirPlay Receiver occupies port `5000`).
+2. Install dependencies:
    ```bash
    npm install
-   ```
-
-2. **Install frontend & backend dependencies:**
-   ```bash
    npm --prefix frontend install
    npm --prefix backend install
    ```
-
-3. **Set up Python ML virtual environment:**
+3. Run all services:
    ```bash
-   cd ml-model
-   python3 -m venv .venv
-   .venv/bin/pip install -r requirements.txt
-   cd ..
+   npm run dev
    ```
 
-## Environment Variable Configuration
+---
 
-Copy `.env.example` to `.env` at the repository root (or provide variables in your cloud environment):
+## Docker Setup
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
-ML_SERVICE_URL=http://localhost:8000
-CLIENT_URL=http://localhost:4200
-```
-
-- The backend supports both `GEMINI_API_KEY` (preferred) and `Gemini_APi_KEY`.
-- Never commit `.env` files or expose API keys to the frontend.
-
-## Development Commands
-
-Run all three services concurrently:
 ```bash
-npm run dev
+docker compose config --quiet
+docker compose build
+docker compose up -d
+# Optional local MongoDB profile:
+MONGODB_URI=mongodb://mongo:27017/soilsync docker compose --profile local-db up -d
 ```
 
-Or run each service individually:
-```bash
-npm run dev:frontend   # http://localhost:4200
-npm run dev:backend    # http://localhost:5000
-npm run dev:ml         # http://localhost:8000
-```
+---
 
-## API Endpoints
+## Standardized Commands
 
-### Backend (`http://localhost:5000`)
-- `GET /api/health` — Backend service status and uptime
-- `GET /api/health/database` — MongoDB Atlas connection and ping status
-- `GET /api/health/ml` — FastAPI ML service reachability and model availability
+| Command | Purpose |
+|---------|---------|
+| `npm run typecheck` | Run TypeScript typechecking (`frontend/tsconfig.app.json`) |
+| `npm run build` | Build Angular production bundle (`frontend/dist/frontend/browser`) |
+| `npm test` | Run backend (`vitest`), frontend (`ng test`), and ML (`pytest`) suites |
+| `npm run test:agronomy` | Run agronomic calculation & Phase 9 mathematical invariant tests |
+| `npm run test:database` | Run MongoDB persistence & ownership isolation tests |
+| `npm run test:pdf` | Run PDF generation & preview endpoint tests |
+| `npm run pdf:sample` | Generate synthetic demonstration PDF in `docs/pdf/samples/` |
+| `npm run validate` | Run `typecheck && build && test && pdf:sample` |
 
-### ML Service (`http://localhost:8000`)
-- `GET /health` — ML service status and trained model availability
+---
 
-## Testing & Build
+## Documentation Index
 
-Run all tests across backend, frontend, and ML service:
-```bash
-npm test
-```
+- **API Contract:** [contracts/openapi/soilsync.yaml](contracts/openapi/soilsync.yaml), [docs/api/recommendation-api.md](docs/api/recommendation-api.md), [docs/api/reports-api.md](docs/api/reports-api.md)
+- **Database & PDF:** [docs/database/mongodb-architecture.md](docs/database/mongodb-architecture.md), [docs/architecture/document-generation.md](docs/architecture/document-generation.md)
+- **Deployment & Ops:** [docs/deployment/deployment-guide.md](docs/deployment/deployment-guide.md), [docs/deployment/environment-variables.md](docs/deployment/environment-variables.md), [docs/deployment/rollback.md](docs/deployment/rollback.md)
+- **Quality & Readiness:** [docs/quality/initial-audit.md](docs/quality/initial-audit.md), [docs/quality/final-audit.md](docs/quality/final-audit.md), [docs/quality/production-readiness.md](docs/quality/production-readiness.md)
+- **User & Academic Docs:** [docs/user-guide.md](docs/user-guide.md), [docs/academic/project-report.md](docs/academic/project-report.md), [docs/academic/abstract.md](docs/academic/abstract.md), [docs/academic/presentation-outline.md](docs/academic/presentation-outline.md), [docs/academic/viva-questions.md](docs/academic/viva-questions.md)
+- **Development Phases:** Phases 1–10 completed on feature branches (`docs/phases/phase-4.md` through `docs/phases/phase-9.md`).
 
-Run production build for Angular frontend:
-```bash
-npm run build
-```
+---
 
-## Troubleshooting
+## Agricultural & Deployment Limitations
 
-- **ML service `npm run dev:ml` fails:** Ensure `ml-model/.venv` exists and dependencies are installed via `.venv/bin/pip install -r requirements.txt`.
-- **Database health returns `503`:** Verify `MONGODB_URI` is set and your IP/network has access to MongoDB Atlas.
-- **Port conflicts (macOS AirPlay Receiver):** On macOS, AirPlay Receiver listens on port `5000` by default and may cause `EADDRINUSE`. Either disable AirPlay Receiver in **System Settings → General → AirDrop & Handoff**, or set `PORT=5001` in `.env` and update `frontend/proxy.conf.json` accordingly.
-- **Port conflicts (general):** Ensure ports `4200`, `5000`, and `8000` are free before running `npm run dev`.
-
-## Current Development Status
-
-- **Phase 1 (Project Initialization):** Completed. See [docs/phase-1.md](docs/phase-1.md).
-- **Phase 3 (Complete Frontend Development):** Completed. See [docs/phase-3.md](docs/phase-3.md), [docs/frontend-architecture.md](docs/frontend-architecture.md), and [docs/frontend-routes.md](docs/frontend-routes.md).
-- **Phase 4 (Gemini Soil Report Extraction & Architecture):** Completed. See [docs/phases/phase-4.md](docs/phases/phase-4.md), [docs/api/soil-report-api.md](docs/api/soil-report-api.md), and [AGENTS.md](AGENTS.md).
-- **Phase 5 (AI-Powered Dynamic Farming Questionnaire):** Completed. See [docs/phases/phase-5.md](docs/phases/phase-5.md), [docs/api/questionnaire-api.md](docs/api/questionnaire-api.md), and [docs/architecture/questionnaire-architecture.md](docs/architecture/questionnaire-architecture.md).
-- **Phase 6 (Agronomic Fertilizer Calculation Engine):** Completed. See [docs/phases/phase-6.md](docs/phases/phase-6.md), [docs/api/agronomy-api.md](docs/api/agronomy-api.md), and [docs/agronomy/crop-coverage.md](docs/agronomy/crop-coverage.md).
-- **Phase 7 (AI, ML & Agronomic Recommendation Integration):** Completed. See [docs/phases/phase-7.md](docs/phases/phase-7.md), [docs/api/recommendation-api.md](docs/api/recommendation-api.md), and [docs/architecture/recommendation-architecture.md](docs/architecture/recommendation-architecture.md).
-- **Phase 8 (MongoDB Report Persistence, Anonymous Ownership & PDF Generation):** Completed. See [docs/phases/phase-8.md](docs/phases/phase-8.md), [docs/api/reports-api.md](docs/api/reports-api.md), [docs/database/mongodb-architecture.md](docs/database/mongodb-architecture.md), and [docs/architecture/document-generation.md](docs/architecture/document-generation.md).
-- **Phase 9 (Quality Audit, Testing, Security & Optimization):** Completed. See [docs/phases/phase-9.md](docs/phases/phase-9.md), [docs/quality/final-audit.md](docs/quality/final-audit.md), and [docs/quality/production-readiness.md](docs/quality/production-readiness.md).
-
-## Future Roadmap
-
-- **Phase 2:** Soil report upload, Gemini AI parameter extraction, and parameter verification UI.
-- **Phase 3:** Personalized farmer questionnaire, ML model training, and verified fertilizer calculation engine.
-- **Phase 4:** Results dashboard, analysis history, and multi-language farmer support.
-
-
-
-
-
-
-
-
-
-
+- **Agronomist Sign-Off Pending:** Regional guidelines (`maharashtra-maize-mpkv-v1`, `maharashtra-wheat-mpkv-v1`) remain `pending_review`, so actionable field dosages are intentionally withheld until qualified agronomist approval.
+- **ML Model:** No trained production `.joblib` artifact is bundled; FastAPI honestly reports `model_unavailable` and defers to deterministic agronomy calculations.
+- **External Secrets:** Production deployment requires provisioning `MONGODB_URI`, `GEMINI_API_KEY`, and HTTPS (`CLIENT_URL`) in the target hosting environment.
