@@ -21,7 +21,9 @@ jobs:
     env:
       MONGODB_TEST_URI: mongodb://127.0.0.1:27017/soilsync_test
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,7 +40,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -56,7 +60,9 @@ jobs:
       run:
         working-directory: ml-model
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
