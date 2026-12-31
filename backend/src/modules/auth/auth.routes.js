@@ -36,7 +36,13 @@ const router = Router();
 
 router.get('/me', attachOwnership({ createIfMissing: false, required: false }), meController);
 
-router.post('/register', requireCsrfProtection, validateRequest(registerSchema), registerController);
+router.post(
+  '/register',
+  requireCsrfProtection,
+  attachOwnership({ createIfMissing: false, required: false }),
+  validateRequest(registerSchema),
+  registerController
+);
 
 router.post(
   '/login',

@@ -23,56 +23,27 @@ import {
   revokeSessionByRef,
 } from './services/session.service.js';
 
-export const registerController = asyncHandler(async (req, res) => {
-  const result = await registerFarmer(req.body);
-  return sendSuccess(res, result, { statusCode: HTTP_STATUS.CREATED });
-});
-
-export const loginController = asyncHandler(async (req, res) => {
-  const result = await loginFarmerWithPassword({
-    ...req.body,
-    userAgent: req.get('user-agent') || '',
+function sessionController(authenticate, registration = false) {
+  return asyncHandler(async (req, res) => {
+    const result = await authenticate({ ...req.body, userAgent: req.get('user-agent') || '' });
+    const guestInfo = await getEligibleGuestReports({ guestOwnerId: req.guestOwner?.ownerId });
+    res.cookie(
+      envConfig.authCookieName,
+      result.session.rawToken,
+      buildAuthCookieOptions(result.rememberMe)
+    );
+    return sendSuccess(res, {
+      authenticated: true,
+      user: result.user,
+      guestReportsCount: guestInfo.count,
+      ...(registration ? { requiresEmailVerification: false, emailDelivered: false } : {}),
+    }, { statusCode: registration ? HTTP_STATUS.CREATED : HTTP_STATUS.OK });
   });
+}
 
-  res.cookie(
-    envConfig.authCookieName,
-    result.session.rawToken,
-    buildAuthCookieOptions(result.rememberMe)
-  );
-
-  const guestInfo = await getEligibleGuestReports({
-    guestOwnerId: req.guestOwner?.ownerId,
-  });
-
-  return sendSuccess(res, {
-    authenticated: true,
-    user: result.user,
-    guestReportsCount: guestInfo.count,
-  });
-});
-
-export const googleLoginController = asyncHandler(async (req, res) => {
-  const result = await loginFarmerWithGoogle({
-    ...req.body,
-    userAgent: req.get('user-agent') || '',
-  });
-
-  res.cookie(
-    envConfig.authCookieName,
-    result.session.rawToken,
-    buildAuthCookieOptions(result.rememberMe)
-  );
-
-  const guestInfo = await getEligibleGuestReports({
-    guestOwnerId: req.guestOwner?.ownerId,
-  });
-
-  return sendSuccess(res, {
-    authenticated: true,
-    user: result.user,
-    guestReportsCount: guestInfo.count,
-  });
-});
+export const registerController = sessionController(registerFarmer, true);
+export const loginController = sessionController(loginFarmerWithPassword);
+export const googleLoginController = sessionController(loginFarmerWithGoogle);
 
 export const meController = asyncHandler(async (req, res) => {
   if (!req.authUser) {

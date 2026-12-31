@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { generateUnifiedRecommendation } from '../backend/src/modules/recommendations/recommendation-orchestrator.js';
+import { FIELD_SECTIONS } from '../backend/src/integrations/gemini/prompts/field-plan.prompt.js';
+import { buildFieldResult } from '../backend/src/modules/recommendations/recommendation-orchestrator.js';
 import { generateSoilReportPdfBuffer } from '../backend/src/modules/documents/providers/pdf.provider.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,7 +33,13 @@ const syntheticContext = {
   dataQuality: { questionnaireComplete: true },
 };
 
-const recommendation = await generateUnifiedRecommendation(syntheticContext);
+const recommendation = buildFieldResult(syntheticContext, {
+  summary: 'Demonstration with synthetic readings. No live recommendation was requested.',
+  sections: Object.fromEntries(Object.keys(FIELD_SECTIONS).map(key => [key, 'Illustrative section only.'])),
+  soilInsights: syntheticContext.soil.verifiedParameters.map(({ key }) => ({ key, explanation: 'Synthetic reading.' })),
+  fertilizers: [],
+  precautions: [],
+});
 const pdfBuffer = await generateSoilReportPdfBuffer({
   reportId: 'SS-DEMO-SAMPLE01',
   title: 'Synthetic Maize Demonstration Report',

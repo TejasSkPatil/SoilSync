@@ -1,3 +1,4 @@
+import './fixtures/mock-field-plan.js';
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
@@ -6,8 +7,8 @@ import {
   convertArea,
   convertRatePerHaToPerAcre,
 } from '../src/shared/units/unit-converter.js';
-import { runAgronomicCalculation } from '../src/modules/agronomy/engine/calculation-engine.js';
-import { GUIDELINE_REGISTRY } from '../src/modules/agronomy/guidelines/guideline-registry.js';
+import { runAgronomicCalculation } from './fixtures/calculation-engine.js';
+import { GUIDELINE_REGISTRY } from './fixtures/legacy-registry.js';
 
 function buildApprovedStyleContext(areaValue, areaUnit) {
   return {
@@ -107,7 +108,7 @@ describe('Phase 9: Health Probes, Mathematical Invariants & Failure Scenarios', 
       expect(resAcres.fertilizerProducts[i].totalFieldKg).toBeGreaterThanOrEqual(0);
     }
 
-    // Default MPKV guideline is pending_review -> must NOT release actionable fertilizer quantities
+    // A legacy calculation with no supplied registry must return no quantities.
     const pendingRes = runAgronomicCalculation(buildApprovedStyleContext(2, 'acres'));
     expect(pendingRes.actionable).toBe(false);
     expect(pendingRes.fertilizerProducts).toHaveLength(0);

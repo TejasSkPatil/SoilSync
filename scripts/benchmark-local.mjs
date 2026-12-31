@@ -1,7 +1,7 @@
 import { performance } from 'perf_hooks';
 import app from '../backend/src/app.js';
-import { runAgronomicCalculation } from '../backend/src/modules/agronomy/engine/calculation-engine.js';
-import { generateUnifiedRecommendation } from '../backend/src/modules/recommendations/recommendation-orchestrator.js';
+import { FIELD_SECTIONS } from '../backend/src/integrations/gemini/prompts/field-plan.prompt.js';
+import { buildFieldResult } from '../backend/src/modules/recommendations/recommendation-orchestrator.js';
 import { generateSoilReportPdfBuffer } from '../backend/src/modules/documents/providers/pdf.provider.js';
 
 const syntheticContext = {
@@ -58,9 +58,11 @@ const healthStats = await measureAsync(10, async () => {
   await res.json();
 });
 server.close();
-const agronomyStats = await measureAsync(20, () => runAgronomicCalculation(syntheticContext));
-const rec = await generateUnifiedRecommendation(syntheticContext);
-const orchestrationStats = await measureAsync(10, () => generateUnifiedRecommendation(syntheticContext));
+const sample = { summary: 'Synthetic benchmark only.', sections: Object.fromEntries(Object.keys(FIELD_SECTIONS).map(key => [key, 'Illustrative section only.'])),
+  soilInsights: syntheticContext.soil.verifiedParameters.map(({ key }) => ({ key, explanation: 'Synthetic reading.' })),
+  fertilizers: [], precautions: [] };
+const rec = buildFieldResult(syntheticContext, sample);
+const orchestrationStats = await measureAsync(10, () => buildFieldResult(syntheticContext, sample));
 const pdfStats = await measureAsync(5, () =>
   generateSoilReportPdfBuffer({
     reportId: 'SS-BENCH-0001',
@@ -76,8 +78,7 @@ console.log(
     {
       environment: `node ${process.version} (${process.platform})`,
       healthLive: healthStats,
-      agronomyEngine: agronomyStats,
-      recommendationOrchestration: orchestrationStats,
+      fieldResultFormatting: orchestrationStats,
       pdfGeneration: pdfStats,
     },
     null,

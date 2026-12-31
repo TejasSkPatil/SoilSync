@@ -22,9 +22,11 @@ export interface UnifiedRecommendationResult {
     measurements: Array<{ key: string; value: number | string | null; unit: string | null }>;
     classifications: Array<{
       key: string;
-      value: number | null;
+      value: number | string | null;
       unit: string | null;
-      classification: string;
+      basis?: string | null;
+      qualifier?: string | null;
+      classification: string | null;
       laboratoryStatus: string | null;
       classificationSource: string | null;
     }>;
@@ -40,7 +42,7 @@ export interface UnifiedRecommendationResult {
     warnings: string[];
   };
   agronomy: {
-    guideline: {
+    guideline?: {
       id: string;
       version: string;
       reviewStatus: string;
@@ -63,6 +65,9 @@ export interface UnifiedRecommendationResult {
       kgPerAcre: number;
       totalFieldKg: number | null;
       restrictions: string[];
+      timing?: string;
+      method?: string;
+      reason?: string;
     }>;
     applicationSchedule: Array<{
       stageId: string;
@@ -83,6 +88,7 @@ export interface UnifiedRecommendationResult {
     source: 'gemini' | 'deterministic_template' | 'unavailable';
     promptVersion: string | null;
     summary: string;
+    sections?: Array<{ id: string; title: string; text: string }>;
     soilInsights: Array<{ factId: string; explanation: string }>;
     fertilizerReasons: Array<{ productId: string; factIds: string[]; explanation: string }>;
     scheduleExplanation: string[];
@@ -94,17 +100,17 @@ export interface UnifiedRecommendationResult {
   quality: {
     soilVerified: boolean;
     questionnaireComplete: boolean;
-    guidelineApproved: boolean;
+    guidelineApproved?: boolean;
     nutrientBalanceValidated: boolean;
     mlAssistanceAvailable: boolean;
     aiExplanationAvailable: boolean;
   };
   provenance: {
-    engineVersion: string;
-    guidelineId: string | null;
-    guidelineVersion: string | null;
+    engineVersion?: string;
+    guidelineId?: string | null;
+    guidelineVersion?: string | null;
     selectionSource: string;
-    mlModelVersion: string | null;
+    mlModelVersion?: string | null;
     explanationSource: string;
     calculatedAt: string;
   };
@@ -120,6 +126,19 @@ export interface UnifiedRecommendationResult {
 export class RecommendationApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl.replace(/\/+$/, '');
+
+  ask(
+    analysisId: string,
+    question: string,
+    language = 'Auto',
+    history: Array<{ question: string; answer: string }> = []
+  ): Observable<ApiResponse<{ answer: string }>> {
+    return this.http.post<ApiResponse<{ answer: string }>>(
+      `${this.baseUrl}/recommendations/chat`,
+      { analysisId, question, language, history: history.slice(-4) },
+      { withCredentials: true, headers: { 'x-soilsync-request': '1' } }
+    );
+  }
 
   generate(
     farmingContext: NormalizedFarmingContext,

@@ -26,7 +26,23 @@
     "soilAnalysis": { "type": "object" },
     "machineLearning": { "type": "object" },
     "agronomy": { "type": "object" },
-    "explanation": { "type": "object" },
+    "explanation": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "text"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 1400 }
+            }
+          }
+        }
+      }
+    },
     "quality": { "type": "object" },
     "provenance": { "type": "object" },
     "warnings": { "type": "array" },

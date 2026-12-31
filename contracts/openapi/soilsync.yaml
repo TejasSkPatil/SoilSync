@@ -84,10 +84,10 @@ paths:
           description: Next question or completion state
   /agronomy/coverage:
     get:
-      summary: Supported crop and region agronomic guideline matrix
+      summary: Gemini provider and empty local coverage list
       responses:
         '200':
-          description: Coverage matrix
+          description: Online provider metadata
   /recommendations/capabilities:
     get:
       summary: Current orchestration capabilities (ML, Gemini, Agronomy)
@@ -102,10 +102,73 @@ paths:
           description: Validation result
   /recommendations/generate:
     post:
-      summary: Generate unified recommendation and issue trusted analysisId handle
+      summary: Request a field-specific Gemini proposal and issue an owner-scoped analysisId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [farmingContext]
+              properties:
+                farmingContext:
+                  type: object
+                  required: [crop, farm, soil]
+                  description: Confirmed questionnaire context with positive field area and verified measurements
       responses:
         '200':
-          description: Unified recommendation with optional analysisId
+          description: Gemini proposal with estimated quantities or a qualitative review
+        '400': { description: Invalid field or soil input }
+        '422': { description: Invalid Gemini proposal }
+        '429': { description: Rate or quota limit }
+        '503': { description: Gemini disabled or unavailable }
+  /recommendations/chat:
+    post:
+      summary: Ask Gemini about a trusted analysis owned by the current session
+      description: Requires a guest or account cookie and same-origin or x-soilsync-request header verification. Supports up to four recent exchanges.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [analysisId, question]
+              properties:
+                analysisId: { type: string, pattern: '^ANL-[A-F0-9]{24}$' }
+                question: { type: string, minLength: 1, maxLength: 500 }
+                language: { type: string, enum: [Auto, English, Hindi, Marathi], default: Auto }
+                history:
+                  type: array
+                  maxItems: 4
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [question, answer]
+                    properties:
+                      question: { type: string, minLength: 1, maxLength: 500 }
+                      answer: { type: string, minLength: 1, maxLength: 4500 }
+      responses:
+        '200':
+          description: Validated Gemini explanation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      answer: { type: string, maxLength: 4500 }
+        '400': { description: Invalid question or analysis ID }
+        '401': { description: Missing session }
+        '403': { description: Request verification failed }
+        '404': { description: Analysis unavailable to this session }
+        '410': { description: Expired analysis }
+        '422': { description: Reply failed validation }
+        '429': { description: Rate limit reached }
+        '503': { description: Gemini disabled or unavailable }
   /reports:
     get:
       summary: List paginated lightweight report summaries for current session owner

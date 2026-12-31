@@ -1,3 +1,6 @@
+import { FieldDetailsComponent } from '../../features/recommendations/components/field-details.component';
+import { RecommendationApiService } from '../../features/recommendations/services/recommendation-api.service';
+import { ResultChatComponent } from '../../features/recommendations/components/result-chat.component';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { Component, Input, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -22,6 +25,8 @@ import {
   selector: 'app-results',
   standalone: true,
   imports: [
+    FieldDetailsComponent,
+    ResultChatComponent,
     DatePipe,
     JsonPipe,
     RouterLink,
@@ -37,25 +42,59 @@ import {
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <app-progress-stepper class="no-print" [currentStep]="4" />
 
-      <!-- Live Phase 7 Unified Recommendation Result -->
-      @if (unifiedResult(); as rec) {
+      @if (!historicalMode && analysisState.pendingField(); as field) {
+        <section class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm" aria-live="polite">
+          <h1 class="font-display text-2xl font-bold text-green-900">Gemini field analysis</h1>
+          <p class="mt-4 ml-auto w-fit rounded-xl bg-green-800 px-4 py-3 text-white">
+            Recommend fertilizer for my {{ field.farm.area.value }} {{ field.farm.area.unit }} field of {{ field.crop.type }}.
+          </p>
+          @if (planError()) {
+            <p role="alert" class="my-4 text-amber-900">{{ planError() }}</p>
+            <button type="button" class="rounded-xl bg-green-800 px-5 py-3 text-white" (click)="generatePlan()">Try again</button>
+            <a routerLink="/questionnaire" class="ml-4 text-green-800 underline">Review details</a>
+          } @else {
+            <p class="mt-5 text-green-800">Gemini is analyzing your soil readings and farm details…</p>
+          }
+        </section>
+      } @else if (unifiedResult(); as rec) {
         @if (!rec.actionable) {
-          <div class="rounded-2xl border border-[#D97706]/35 bg-white p-6 shadow-sm sm:p-8">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-[#92400E]">
-                Status: {{ rec.status }}
-              </span>
-              <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-[#64748B]">
-                Explanation: {{ rec.explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Template' }}
-              </span>
-            </div>
-
-            <h1 class="mt-3 font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
-              We need a little more information
-            </h1>
-            <p class="mt-2 text-sm text-[#64748B] sm:text-base">
-              {{ rec.explanation.summary }}
-            </p>
+          <div class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm sm:p-8">
+            @if (rec.provenance.selectionSource === 'gemini') {
+              <p class="text-xs font-bold uppercase tracking-wider text-green-700">Gemini field analysis · AI estimate</p>
+              <h1 class="mt-2 font-display text-2xl font-bold text-green-950 sm:text-3xl">
+                Fertilizer recommendation for {{ rec.farmSummary.crop }}
+              </h1>
+              <p class="mt-2 text-sm text-slate-600">
+                {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit }}
+                @if (rec.farmSummary.location?.district) { · {{ rec.farmSummary.location?.district }} }
+                @if (rec.farmSummary.location?.state) { · {{ rec.farmSummary.location?.state }} }
+                @if (rec.farmSummary.season) { · {{ rec.farmSummary.season }} }
+              </p>
+              <article class="mt-4 rounded-xl bg-green-50 p-4 text-sm leading-relaxed text-slate-800 [overflow-wrap:anywhere]">
+                @for (product of rec.agronomy.fertilizers; track product.productId) {
+                  <div class="mb-3 rounded-xl border border-green-200 bg-white p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <h3 class="font-display text-base font-bold text-green-950">{{ product.fertilizerName }} · {{ product.grade }}</h3>
+                      <span class="rounded-lg bg-green-100 px-3 py-1 font-bold text-green-900">{{ product.totalFieldKg }} kg for this field</span>
+                    </div>
+                    <p class="mt-1 text-slate-600">{{ product.kgPerHectare }} kg/ha · {{ product.kgPerAcre }} kg/acre</p>
+                    <p class="mt-3">{{ product.reason }}</p>
+                    <p class="mt-2"><strong>Timing</strong> · {{ product.timing }}</p>
+                    @if (product.method) { <p class="mt-2"><strong>Method</strong> · {{ product.method }}</p> }
+                  </div>
+                } @empty {
+                  <p class="mb-3 font-semibold">Gemini could not estimate a reliable quantity from these readings.</p>
+                }
+                <p class="mt-2 whitespace-pre-line">{{ rec.explanation.summary }}</p>
+                <ul class="mt-3 list-disc space-y-1 pl-5">
+                  @for (point of rec.explanation.precautions; track $index) { <li>{{ point }}</li> }
+                </ul>
+                <p class="mt-3 font-medium text-amber-900">AI estimates can be wrong. Confirm products and rates with a local agronomist before applying fertilizer.</p>
+              </article>
+            } @else {
+              <h1 class="font-display text-2xl font-bold">Soil analysis · {{ rec.status }}</h1>
+              <p class="mt-2 text-sm text-slate-700">{{ rec.explanation.summary }}</p>
+            }
 
             @if (rec.warnings.length > 0) {
               <div class="mt-6 space-y-2.5">
@@ -71,32 +110,28 @@ import {
               </div>
             }
 
-            @if (rec.soilAnalysis.classifications.length > 0) {
+            @if (!historicalMode && rec.analysisId) {
+              <app-result-chat [analysisId]="rec.analysisId" />
+            }
+
+            @if (rec.explanation.sections?.length) {
+              <app-field-details [result]="rec" />
+            } @else if (rec.soilAnalysis.classifications.length > 0) {
               <div class="mt-6">
-                <h2 class="font-display text-base font-bold text-[#17251B]">Verified Soil Interpretation</h2>
+                <h2 class="font-display text-base font-bold text-[#17251B]">Verified soil readings</h2>
                 <div class="mt-3 grid gap-3 sm:grid-cols-3">
                   @for (item of rec.soilAnalysis.classifications; track item.key) {
                     <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-3.5 text-sm">
                       <p class="font-semibold capitalize text-[#17251B]">{{ item.key }}</p>
                       <p class="mt-1 text-xs text-[#64748B]">
-                        {{ item.value ?? 'N/A' }} {{ item.unit || '' }} &bull;
-                        <strong>{{ item.classification }}</strong>
+                        {{ item.value ?? 'N/A' }} {{ item.unit || '' }}
+                        @if (item.classification) { <strong> · {{ item.classification }}</strong> }
                       </p>
                     </div>
                   }
                 </div>
               </div>
             }
-
-            <!-- Reliability Indicators -->
-            <div class="mt-6 rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
-              <h2 class="font-display text-sm font-bold text-[#17251B]">Recommendation Reliability</h2>
-              <div class="mt-2 grid gap-2 text-xs sm:grid-cols-3">
-                <p>Soil Verified: <strong>{{ rec.quality.soilVerified ? 'Yes' : 'No' }}</strong></p>
-                <p>Guideline Approved: <strong>{{ rec.quality.guidelineApproved ? 'Yes' : 'Pending Review' }}</strong></p>
-                <p>ML Status: <strong>{{ rec.machineLearning.status }}</strong></p>
-              </div>
-            </div>
 
             <div class="mt-8 flex flex-wrap gap-3 border-t border-[#E2E8E0] pt-6">
               @if (!historicalMode && rec.analysisId) {
@@ -229,6 +264,10 @@ import {
             <h2 class="font-display text-lg font-bold text-[#166534]">Personalized Summary</h2>
             <p class="mt-2 text-sm leading-relaxed text-[#17251B]">{{ rec.explanation.summary }}</p>
           </section>
+
+          @if (!historicalMode && rec.analysisId) {
+            <app-result-chat [analysisId]="rec.analysisId" />
+          }
 
           @if (rec.agronomy.nutrientRequirements; as req) {
             <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
@@ -631,7 +670,36 @@ import {
   `,
 })
 export class ResultsComponent {
-  private readonly analysisState = inject(AnalysisStateService);
+  readonly analysisState = inject(AnalysisStateService);
+  private readonly api = inject(RecommendationApiService);
+  readonly planError = signal('');
+  private planRequest?: { unsubscribe(): void };
+
+  ngOnInit(): void {
+    if (!this.historicalMode) this.generatePlan();
+  }
+
+  ngOnDestroy(): void {
+    this.planRequest?.unsubscribe();
+  }
+
+  generatePlan(): void {
+    const field = this.analysisState.pendingField();
+    if (!field) return;
+    this.planError.set('');
+    this.planRequest = this.api.generate(field).subscribe(response => {
+      if (this.analysisState.pendingField() !== field) return;
+      if (response.success && response.data) {
+        this.analysisState.setUnifiedRecommendation(response.data);
+        return;
+      }
+      const code = response.error?.code;
+      this.planError.set(code === 'PLAN_DISABLED' ? 'Gemini is not configured on this server.'
+        : code === 'PLAN_UNAVAILABLE' ? 'Gemini is unavailable. Please try again.'
+        : response.error?.message || 'Unable to generate your recommendation.');
+    });
+  }
+
   private readonly recommendationService = inject(RecommendationService);
   private readonly historyApi = inject(ReportHistoryService);
   private readonly docService = inject(DocumentDownloadService);

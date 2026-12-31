@@ -165,6 +165,36 @@ describe('Questionnaire API Endpoints & Gemini Personalization', () => {
     expect(res.body.data.currentQuestion).not.toBeNull();
   });
 
+  it('uses the actual custom crop throughout the questionnaire', async () => {
+    const crop = { questionId: 'crop_type', value: '  Sweet potato  ' };
+    const next = await request(app).post('/api/questionnaire/next')
+      .send({ answers: [crop], useAi: false }).expect(200);
+    expect(next.body.data.activeAnswers[0].value).toBe('Sweet potato');
+    const completed = await request(app).post('/api/questionnaire/complete')
+      .send({ answers: [crop, ...BASE_REQUIRED_ANSWERS.slice(1)] }).expect(200);
+    expect(completed.body.data.farmingContext.crop.type).toBe('Sweet potato');
+    expect(validateSubmittedAnswers([{ ...crop, value: 'ऊस' }]).valid).toBe(true);
+  });
+
+  it.each([' Groundnut ', 'हरभरा', 'unknown', 'none', 'rice'])(
+    'keeps the previous crop separate from the planned crop for %s', async value => {
+      const answers = BASE_REQUIRED_ANSWERS.map(answer => answer.questionId === 'previous_crop'
+        ? { ...answer, value, isUnknown: value === 'unknown' } : answer);
+      const res = await request(app).post('/api/questionnaire/complete').send({ answers }).expect(200);
+      const context = res.body.data.farmingContext;
+      expect(context.crop.type).toBe('maize');
+      expect(context.history.previousCrop).toBe(value.trim());
+    });
+
+  it.each(['other', '  ', 'a'.repeat(81), '<tag>', {}])('rejects invalid previous crop %j', value => {
+    expect(validateSubmittedAnswers([{ questionId: 'previous_crop', value }]).valid).toBe(false);
+  });
+
+  it.each(['other', 'Other Crop', '   ', '123', 'a'.repeat(81), {}, '<script>'])(
+    'rejects an invalid crop name %j', value => {
+      expect(validateSubmittedAnswers([{ questionId: 'crop_type', value }]).valid).toBe(false);
+    });
+
   it('POST /api/questionnaire/complete returns normalized FarmingContext with dataQuality', async () => {
     const res = await request(app)
       .post('/api/questionnaire/complete')

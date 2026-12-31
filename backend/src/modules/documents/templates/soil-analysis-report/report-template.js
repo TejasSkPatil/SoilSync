@@ -80,6 +80,18 @@ export function renderSoilAnalysisPdfBuffer({
       return false;
     }
 
+    function drawDetail(title, text) {
+      const layout = { width: pageWidth, lineGap: 2 };
+      const height = doc.font('Helvetica-Bold').fontSize(10).heightOfString(title, layout)
+        + doc.font('Helvetica').fontSize(9).heightOfString(text, layout);
+      ensureSpace(height + 14);
+      doc.fillColor(BRAND_COLORS.primaryGreen).font('Helvetica-Bold').fontSize(10)
+        .text(title, PDF_PAGE_CONFIG.marginLeft, doc.y, layout);
+      doc.fillColor(BRAND_COLORS.primaryText).font('Helvetica').fontSize(9)
+        .text(text, PDF_PAGE_CONFIG.marginLeft, doc.y, layout);
+      doc.moveDown(0.8);
+    }
+
     function drawSectionTitle(heading) {
       ensureSpace(36);
       doc.moveDown(0.5);
@@ -267,6 +279,66 @@ export function renderSoilAnalysisPdfBuffer({
     }
 
     // --- DETAILED SOIL ANALYSIS ---
+    // --- FERTILIZER RECOMMENDATIONS ---
+    const fertilizers = snapshot?.agronomy?.fertilizers || [];
+    const aiPlan = !isDemo && snapshot?.provenance?.selectionSource === 'gemini';
+    drawSectionTitle(aiPlan ? 'Gemini fertilizer proposal · estimates for review' : 'Fertilizer Application Plan');
+    if (aiPlan) {
+      for (const item of fertilizers) {
+        const heading = `${item.fertilizerName} (${item.grade}) - ${item.totalFieldKg} kg for this field`;
+        drawDetail(heading, [
+          `${item.kgPerHectare} kg/ha | ${item.kgPerAcre} kg/acre`,
+          item.reason, 'Timing - ' + item.timing, item.method && 'Method - ' + item.method,
+        ].filter(Boolean).join('\n'));
+      }
+      if (!fertilizers.length) doc.text('Gemini could not estimate a reliable quantity from these readings.');
+    } else if (!snapshot?.actionable || fertilizers.length === 0) {
+      doc
+        .fillColor(BRAND_COLORS.earthBrown)
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .text('No actionable fertilizer dosages are approved for this report status.');
+      doc.moveDown(0.5);
+    } else {
+      const fertRows = fertilizers.map((f) => [
+        safeText(f.fertilizerName || f.name || f.productName),
+        safeText(f.grade || f.npkRatio, '-'),
+        `${formatNum(f.kgPerAcre ?? f.perAcreKg)} kg/ac (${formatNum(f.kgPerHectare ?? f.perHectareKg)} kg/ha)`,
+        `${formatNum(f.totalFieldKg ?? f.fieldTotalKg)} kg`,
+        safeText(f.stage || f.timing, 'As scheduled'),
+      ]);
+      drawTable({
+        headers: ['Product', 'Grade', 'Rate', 'Field Total', 'Stage'],
+        colWidths: [130, 65, 130, 75, pageWidth - 400],
+        rows: fertRows,
+      });
+
+      // Purchasing summary if bag counts exist
+      const bagged = fertilizers.filter((f) => f.bagsRequired !== null && f.bagsRequired !== undefined);
+      if (bagged.length > 0) {
+        drawSectionTitle('Purchasing Summary (Confirmed Bag Weights)');
+        drawTable({
+          headers: ['Product', 'Required (kg)', 'Bag Size', 'Whole Bags', 'Purchased (kg)'],
+          colWidths: [145, 90, 80, 85, pageWidth - 400],
+          rows: bagged.map((f) => [
+            safeText(f.fertilizerName || f.name || f.productName),
+            formatNum(f.totalFieldKg ?? f.fieldTotalKg),
+            `${formatNum(f.bagWeightKg, 0)} kg`,
+            String(f.bagsRequired),
+            formatNum(f.bagsRequired * f.bagWeightKg),
+          ]),
+        });
+        doc
+          .fillColor(BRAND_COLORS.secondaryText)
+          .font('Helvetica-Oblique')
+          .fontSize(8)
+          .text(
+            'Note: Whole bags purchased may exceed the required field application quantity. Do not increase application rates to use leftover fertilizer.'
+          );
+        doc.moveDown(0.4);
+      }
+    }
+
     drawSectionTitle('Verified Soil Measurements');
     const measurements = snapshot?.soilAnalysis?.measurements || [];
     const classifications = snapshot?.soilAnalysis?.classifications || [];
@@ -323,56 +395,6 @@ export function renderSoilAnalysisPdfBuffer({
       });
     }
 
-    // --- FERTILIZER RECOMMENDATIONS ---
-    const fertilizers = snapshot?.agronomy?.fertilizers || [];
-    drawSectionTitle('Fertilizer Application Plan');
-    if (!snapshot?.actionable || fertilizers.length === 0) {
-      doc
-        .fillColor(BRAND_COLORS.earthBrown)
-        .font('Helvetica-Bold')
-        .fontSize(9.5)
-        .text('No actionable fertilizer dosages are approved for this report status.');
-      doc.moveDown(0.5);
-    } else {
-      const fertRows = fertilizers.map((f) => [
-        safeText(f.fertilizerName || f.name || f.productName),
-        safeText(f.grade || f.npkRatio, '-'),
-        `${formatNum(f.kgPerAcre ?? f.perAcreKg)} kg/ac (${formatNum(f.kgPerHectare ?? f.perHectareKg)} kg/ha)`,
-        `${formatNum(f.totalFieldKg ?? f.fieldTotalKg)} kg`,
-        safeText(f.stage || f.timing, 'As scheduled'),
-      ]);
-      drawTable({
-        headers: ['Product', 'Grade', 'Rate', 'Field Total', 'Stage'],
-        colWidths: [130, 65, 130, 75, pageWidth - 400],
-        rows: fertRows,
-      });
-
-      // Purchasing summary if bag counts exist
-      const bagged = fertilizers.filter((f) => f.bagsRequired !== null && f.bagsRequired !== undefined);
-      if (bagged.length > 0) {
-        drawSectionTitle('Purchasing Summary (Confirmed Bag Weights)');
-        drawTable({
-          headers: ['Product', 'Required (kg)', 'Bag Size', 'Whole Bags', 'Purchased (kg)'],
-          colWidths: [145, 90, 80, 85, pageWidth - 400],
-          rows: bagged.map((f) => [
-            safeText(f.fertilizerName || f.name || f.productName),
-            formatNum(f.totalFieldKg ?? f.fieldTotalKg),
-            `${formatNum(f.bagWeightKg, 0)} kg`,
-            String(f.bagsRequired),
-            formatNum(f.bagsRequired * f.bagWeightKg),
-          ]),
-        });
-        doc
-          .fillColor(BRAND_COLORS.secondaryText)
-          .font('Helvetica-Oblique')
-          .fontSize(8)
-          .text(
-            'Note: Whole bags purchased may exceed the required field application quantity. Do not increase application rates to use leftover fertilizer.'
-          );
-        doc.moveDown(0.4);
-      }
-    }
-
     // --- APPLICATION SCHEDULE ---
     const schedule = snapshot?.agronomy?.applicationSchedule || [];
     if (snapshot?.actionable && schedule.length > 0) {
@@ -402,7 +424,7 @@ export function renderSoilAnalysisPdfBuffer({
       .font('Helvetica')
       .fontSize(8)
       .text(
-        `Source: ${explanation.source === 'gemini' ? 'Gemini AI (Validated Context)' : 'Deterministic Agronomic Template'}   |   Prompt Version: ${safeText(explanation.promptVersion, '1.0')}`
+        `Source: ${isDemo ? 'Synthetic sample' : explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Agronomic Template'}   |   Prompt Version: ${safeText(explanation.promptVersion, '1.0')}`
       );
     doc.moveDown(0.3);
     doc
@@ -420,6 +442,16 @@ export function renderSoilAnalysisPdfBuffer({
       }
     }
 
+    if (explanation.sections?.length) {
+      for (const [index, insight] of explanation.soilInsights.entries()) {
+        const row = measurements[index];
+        if (row?.key !== insight.factId) continue;
+        const label = row.key === 'ph' ? 'pH' : row.key.replaceAll('_', ' ');
+        drawDetail(`${label} - ${row.qualifier || ''}${row.value ?? '-'} ${row.unit || ''} ${row.basis || ''}`, insight.explanation);
+      }
+      for (const section of explanation.sections) drawDetail(section.title, section.text);
+    }
+
     // --- REFERENCES & VERSIONS ---
     drawSectionTitle('Calculation Provenance & References');
     const guideline = snapshot?.agronomy?.guideline;
@@ -428,7 +460,7 @@ export function renderSoilAnalysisPdfBuffer({
       .font('Helvetica')
       .fontSize(8.5)
       .text(
-        `Guideline: ${safeText(guideline?.name || versions.agriculturalGuideline)}   |   Engine Version: ${safeText(versions.calculationEngine || snapshot?.provenance?.engineVersion)}   |   ML Status: ${safeText(snapshot?.machineLearning?.status)}`
+        isDemo ? 'Demonstration data' : aiPlan ? `Gemini model: ${safeText(snapshot.provenance.geminiModel)}` : `Guideline: ${safeText(guideline?.name || versions.agriculturalGuideline)}   |   Engine Version: ${safeText(versions.calculationEngine || snapshot?.provenance?.engineVersion)}   |   ML Status: ${safeText(snapshot?.machineLearning?.status)}`
       );
 
     const refs = snapshot?.references || [];
@@ -440,7 +472,9 @@ export function renderSoilAnalysisPdfBuffer({
 
     // --- STAMP FOOTERS & OPTIONAL DEMO WATERMARK ON ALL PAGES ---
     const range = doc.bufferedPageRange();
-    const advisory = snapshot?.actionable
+    const advisory = aiPlan
+      ? 'AI estimates can be wrong. Confirm products and rates with a local agronomist before applying fertilizer.'
+      : snapshot?.actionable
       ? 'This report is based on the supplied soil measurements, farming information, and applicable agricultural guidelines. Consult a qualified local agricultural professional when field conditions are uncertain.'
       : 'This report contains soil analysis information only. A validated fertilizer application plan is unavailable.';
 

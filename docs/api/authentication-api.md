@@ -3,11 +3,11 @@
 ## Authentication (`/api/auth`)
 
 - `GET /api/auth/me` — Restore current authentication state, public user DTO, `googleClientId`, and `guestReportsCount`.
-- `POST /api/auth/register` — Register a farmer account (`displayName`, `email`, `password` min 10 chars, `privacyConsent: true`).
-- `POST /api/auth/login` — Email/password sign-in (`rememberMe` supported). Issues HTTP-only `soilsync_auth` cookie.
+- `POST /api/auth/register` — Register a farmer account (`displayName`, `email`, `password` min 10 chars, `privacyConsent: true`). Returns HTTP 201 with an authenticated session, user, guest report count and HTTP-only cookie. No verification email is sent.
+- `POST /api/auth/login` — Email/password sign-in without email verification (`rememberMe` supported). Issues HTTP-only `soilsync_auth` cookie.
 - `POST /api/auth/google` — Verify Google Identity Services ID token via `google-auth-library`.
 - `POST /api/auth/logout` / `POST /api/auth/logout-all` — Revoke current or all sessions.
-- `POST /api/auth/verify-email` / `POST /api/auth/resend-verification` — Single-use email verification.
+- `POST /api/auth/verify-email` / `POST /api/auth/resend-verification` — Optional single-use email verification, independent of login.
 - `POST /api/auth/forgot-password` / `POST /api/auth/reset-password` — Enumeration-resistant reset request and single-use password reset (revokes all sessions).
 - `POST /api/auth/change-password` — Authenticated password update (revokes other sessions).
 - `GET /api/auth/sessions` / `DELETE /api/auth/sessions/:sessionReference` — List and revoke active sessions.

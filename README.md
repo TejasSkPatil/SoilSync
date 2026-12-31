@@ -4,9 +4,9 @@
 
 [![SoilSync CI](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml/badge.svg)](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml)
 
-SoilSync combines **Google Gemini** soil-report extraction, an adaptive farming questionnaire, a deterministic **Agronomic Calculation Engine**, optional **FastAPI/Scikit-learn** ML assistance, **MongoDB** owner-scoped report persistence, and branded A4 **PDFKit** report generation inside an **Angular 22 + Tailwind CSS** web application.
+SoilSync uses Google Gemini to extract soil reports, propose fertilizer options from verified readings and farm details, and answer follow-ups. MongoDB stores owner-scoped reports. PDFKit exports saved results.
 
-> **Agronomic Safety Principle:** Neither Gemini AI nor the ML microservice is permitted to invent or override fertilizer dosages. All nutrient balances, area conversions (`1 acre = 0.40468564224 ha`), and fertilizer product rates are computed deterministically by the backend agronomy engine.
+> **Check estimates before use.** Gemini generates proposed rates. SoilSync checks the response format and calculates field totals. The app cannot certify agronomic suitability.
 
 ---
 
@@ -14,9 +14,9 @@ SoilSync combines **Google Gemini** soil-report extraction, an adaptive farming 
 
 - **Soil Report Upload & Manual Entry:** Upload PDF, JPEG, or PNG soil health reports (validated via magic bytes, PDF page limits, and image dimensions) or enter parameters manually, with full user verification before calculation.
 - **Adaptive Farming Questionnaire:** Collects crop, growth stage, field area (acres/hectares), location, season, irrigation method, previous fertilizers, and organic manure credits.
-- **Deterministic Agronomic Engine:** Computes ICAR Soil Health Card classifications, nutrient credits, product quantities, bag counts, and split application schedules—withholding actionable doses when guidelines are `pending_review`.
+- **Field-specific proposals** use the selected sample, crop, district, area, season, irrigation and previous inputs. Gemini can request clarification when reliable quantities are unavailable.
 - **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` guest cookies or authenticated user accounts (`soilsync_auth`), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
-- **Farmer Accounts, Google Sign-In & Cross-Device Access:** Supports Argon2id email/password registration & login, email verification, password reset, Google Identity Services sign-in, guest-to-account report migration, farmer profile preferences, and a personalized `/dashboard`.
+- **Farmer Accounts, Google Sign-In & Cross-Device Access:** Supports Argon2id email/password registration & immediate sign-in, password reset, Google Identity Services sign-in, guest-to-account report migration, farmer profile preferences, and a personalized `/dashboard`.
 - **Branded A4 PDF Reports:** Generates printable, offline-capable PDFs (`PDFKit`) from saved reports or unsaved trusted analyses without calling Gemini or ML.
 
 ---
@@ -39,7 +39,7 @@ flowchart LR
 ```text
 SoilSync/
 ├── frontend/                 # Angular 22 + Tailwind CSS SPA + Dockerfile
-├── backend/                  # Express.js API, Agronomy Engine, Reports, PDFKit + Dockerfile
+├── backend/                  # Express API, Gemini integration, reports, PDFKit and Dockerfile
 ├── ml-model/                 # Python 3.11 FastAPI inference service + Dockerfile
 ├── contracts/                # Shared JSON schemas & OpenAPI 3.0.3 (openapi/soilsync.yaml)
 ├── infrastructure/nginx/     # Same-origin Nginx reverse proxy config
@@ -72,6 +72,22 @@ SoilSync/
    ```
 
 ---
+
+## Crop selection and account access
+
+After verifying soil readings, choose **Other Crop** to enter a crop name (up to 80 characters). For the previous crop, choose **Other** and enter its name. A search term carries over to the textbox. The questionnaire stores the trimmed names separately as `crop_type` and `previous_crop`. The review, field plan and follow-up chat use that name.
+
+Registration validates your details, signs you in and opens the dashboard. Existing accounts can sign in with their email and password, including accounts awaiting verification. Neither flow requires SMTP. Password reset emails still require `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` and `APP_PUBLIC_URL` in the ignored root `.env`.
+
+## Gemini chat on the results page
+
+Set `GEMINI_API_KEY` in the ignored root `.env`, keep `ENABLE_AI_EXPLANATIONS=true` and restart the backend. Confirm the questionnaire to open `/results` and start the request automatically. The `/re4sult` alias uses the same results guard.
+
+The backend sends the selected readings and farm context to Gemini. The fertilizer proposal appears first. Expand the readings and ten field sections for detailed reasoning, timing, risks and next steps. Budget planning accepts your local price per kg in INR and calculates a product-only estimate. Prices stay on the page and are excluded from exports.
+
+Chat can reply in English, Hindi or Marathi. Auto follows the question language. Each follow-up includes the original field context, report and up to four prior exchanges from this page. Avoid personal details in questions. Missing credentials, invalid replies and provider errors are visible. Retry from Results.
+
+Run `npm --prefix backend test -- tests/result-chat.test.js` and `npm run test:frontend` for mocked chat checks. To verify live access, submit a question with a configured key and confirm an answer appears in the chat.
 
 ## Docker Setup
 
@@ -113,6 +129,6 @@ MONGODB_URI=mongodb://mongo:27017/soilsync docker compose --profile local-db up 
 
 ## Agricultural & Deployment Limitations
 
-- **Agronomist Sign-Off Pending:** Regional guidelines (`maharashtra-maize-mpkv-v1`, `maharashtra-wheat-mpkv-v1`) remain `pending_review`, so actionable field dosages are intentionally withheld until qualified agronomist approval.
-- **ML Model:** No trained production `.joblib` artifact is bundled; FastAPI honestly reports `model_unavailable` and defers to deterministic agronomy calculations.
+- Gemini estimates need local review. Earlier saved snapshots retain their original labels.
+- The optional ML service is independent of the recommendation flow.
 - **External Secrets:** Production deployment requires provisioning `MONGODB_URI`, `GEMINI_API_KEY`, and HTTPS (`CLIENT_URL`) in the target hosting environment.

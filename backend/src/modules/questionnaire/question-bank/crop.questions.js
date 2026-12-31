@@ -15,7 +15,7 @@ export const CROP_QUESTIONS = [
       { value: 'rice', label: 'Rice', supported: true },
       { value: 'soybean', label: 'Soybean', supported: true },
       { value: 'cotton', label: 'Cotton', supported: true },
-      { value: 'other', label: 'Other Crop', supported: false },
+      { value: 'other', label: 'Other Crop', supported: true },
     ],
   },
   {

@@ -1,3 +1,5 @@
+import './fixtures/mock-field-plan.js';
+import { createSingleUseToken } from '../src/modules/auth/services/token.service.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -97,7 +99,7 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
     fs.rmSync(TEST_DB_DIR, { recursive: true, force: true });
   });
 
-  it('registers with Argon2id, enforces email verification, logs in, restores /auth/me, and protects credentials', async () => {
+  it('registers with Argon2id, starts a session without email verification, restores /auth/me, and protects credentials', async () => {
     const agent = request.agent(app);
 
     const regRes = await agent
@@ -111,36 +113,19 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
       });
 
     expect(regRes.status).toBe(201);
+    expect(regRes.body.data.emailDelivered).toBe(false);
     expect(regRes.body.data.user.email).toBe('Ramesh.Patil@Example.com');
     expect(regRes.body.data.user.passwordHash).toBeUndefined();
 
-    // Unverified login must fail
-    const unverifiedLogin = await agent
-      .post('/api/auth/login')
-      .set('X-SoilSync-Request', '1')
-      .send({ email: 'ramesh.patil@example.com', password: 'StrongFarmerPassphrase!2026' });
-    expect(unverifiedLogin.status).toBe(403);
-    expect(unverifiedLogin.body.error.code).toBe('EMAIL_NOT_VERIFIED');
-
-    // Verify email via single-use captured token
-    const emails = getCapturedTestEmails();
-    expect(emails).toHaveLength(1);
-    const token = extractTokenFromEmail(emails[0]);
-    expect(token).toBeTruthy();
-
-    const verifyRes = await agent
-      .post('/api/auth/verify-email')
-      .set('X-SoilSync-Request', '1')
-      .send({ token });
-    expect(verifyRes.status).toBe(200);
-    expect(verifyRes.body.data.verified).toBe(true);
-
-    // Reusing verification token fails
-    const reuseRes = await agent
-      .post('/api/auth/verify-email')
-      .set('X-SoilSync-Request', '1')
-      .send({ token });
-    expect(reuseRes.status).toBe(400);
+    expect(regRes.body.data.authenticated).toBe(true);
+    expect(regRes.body.data.requiresEmailVerification).toBe(false);
+    expect(regRes.body.data.user.emailVerified).toBe(false);
+    expect(regRes.headers['set-cookie'].join(' ')).toMatch(/soilsync_auth=.*HttpOnly/i);
+    expect(getCapturedTestEmails()).toHaveLength(0);
+    expect(await VerificationTokenModel.countDocuments()).toBe(0);
+    const session = await agent.get('/api/auth/me').expect(200);
+    expect(session.body.data.user.id).toBe(regRes.body.data.user.id);
+    await agent.post('/api/auth/logout').set('X-SoilSync-Request', '1').expect(200);
 
     // Wrong password returns generic error
     const badLogin = await agent
@@ -166,6 +151,25 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
     expect(meRes.status).toBe(200);
     expect(meRes.body.data.authenticated).toBe(true);
     expect(meRes.body.data.user.displayName).toBe('Ramesh Patil');
+    expect(meRes.body.data.user.emailVerified).toBe(false);
+
+    // Previously issued optional verification links remain single-use.
+    const { rawToken: token } = await createSingleUseToken({
+      userId: regRes.body.data.user.id, purpose: 'verify_email', ttlSeconds: 600,
+    });
+    const verifyRes = await agent
+      .post('/api/auth/verify-email')
+      .set('X-SoilSync-Request', '1')
+      .send({ token });
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.data.verified).toBe(true);
+
+    // Reusing verification token fails
+    const reuseRes = await agent
+      .post('/api/auth/verify-email')
+      .set('X-SoilSync-Request', '1')
+      .send({ token });
+    expect(reuseRes.status).toBe(400);
   });
 
   it('migrates guest reports after login, supports cross-device access, and isolates independent accounts', async () => {
@@ -202,8 +206,8 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
     expect(saveGuest.status).toBe(201);
     const reportId = saveGuest.body.data.reportId;
 
-    // 2. Register + verify Farmer A, then login on guestAgent
-    await guestAgent
+    // 2. Register Farmer A on guestAgent
+    const registration = await guestAgent
       .post('/api/auth/register')
       .set('X-SoilSync-Request', '1')
       .send({
@@ -212,12 +216,8 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
         password: 'FarmerAPassword2026!',
         privacyConsent: true,
       });
-    const tokenA = extractTokenFromEmail(getCapturedTestEmails()[0]);
-    await guestAgent
-      .post('/api/auth/verify-email')
-      .set('X-SoilSync-Request', '1')
-      .send({ token: tokenA });
-
+    expect(registration.status).toBe(201);
+    expect(registration.body.data.guestReportsCount).toBe(1);
     const loginA = await guestAgent
       .post('/api/auth/login')
       .set('X-SoilSync-Request', '1')
@@ -259,11 +259,6 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
         password: 'FarmerBPassword2026!',
         privacyConsent: true,
       });
-    const tokenB = extractTokenFromEmail(getCapturedTestEmails()[1]);
-    await farmerBAgent
-      .post('/api/auth/verify-email')
-      .set('X-SoilSync-Request', '1')
-      .send({ token: tokenB });
     await farmerBAgent
       .post('/api/auth/login')
       .set('X-SoilSync-Request', '1')
@@ -299,12 +294,6 @@ describe('Phase 11: Authentication, Guest Migration, Cross-Device Access & Accou
         password: 'InitialPassword2026!',
         privacyConsent: true,
       });
-    const verifyTok = extractTokenFromEmail(getCapturedTestEmails()[0]);
-    await agent
-      .post('/api/auth/verify-email')
-      .set('X-SoilSync-Request', '1')
-      .send({ token: verifyTok });
-
     clearCapturedTestEmails();
     const fpRes = await agent
       .post('/api/auth/forgot-password')

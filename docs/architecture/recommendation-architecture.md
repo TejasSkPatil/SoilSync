@@ -1,33 +1,9 @@
-# SoilSync Recommendation Architecture
+# Gemini field recommendations
 
-## End-to-End Pipeline
+1. The review page submits the selected verified sample and farm answers to the questionnaire completion endpoint. Angular keeps the resulting context in memory and navigates to Results.
+2. Results automatically requests a proposal. The backend validates and limits fields, omits the village and original document, and sends the selected sample, crop, area, district, growing conditions and previous inputs to Gemini. The API key stays on the server.
+3. The orchestrator validates structured output, rejects duplicate products and invalid rates, and converts per-hectare estimates to field totals and per-acre equivalents. These checks cannot establish agricultural suitability. The local crop registry, ML predictions and fallback templates play no role in new proposals.
+4. A session-scoped handle retains the proposal and its input context for follow-ups. Chat sends the proposal, detailed analysis, field context, current question, reply language and up to four recent exchanges to Gemini. The server treats client history as untrusted context. The browser retains prior messages only while the component is open.
+5. The user can save a snapshot and export PDFs without additional model calls. Historical reports retain their original provenance. Legacy calculation fixtures under backend/tests are excluded from the application.
 
-```mermaid
-flowchart LR
-    UI["Angular Frontend (/questionnaire/review -> /results)"] -->|"POST /api/recommendations/generate"| CTRL["Recommendation Controller"]
-    CTRL --> ORCH["Recommendation Orchestrator"]
-
-    ORCH -->|"1. Map Features"| FMAP["Feature Mapping Service"]
-    FMAP -->|"2. Non-blocking HTTP (Timeout + AbortSignal)"| ML["FastAPI ML Service (/predict)"]
-    ORCH -->|"3. Authoritative Calculation"| AGR["Phase 6 Agronomic Calculation Engine"]
-
-    ML -->|"ML Result / model_unavailable / timeout"| CONF["Conflict Resolution Service"]
-    AGR -->|"Nutrient Gaps, Doses, Split Schedule"| CONF
-
-    CONF -->|"4. Resolved Agronomic Plan"| EXP["Explanation Service"]
-    EXP -->|"If ENABLE_AI_EXPLANATIONS & Key Set"| GEM["Gemini AI (Structured JSON Prompt v1.0)"]
-    EXP -->|"Fallback"| TMPL["Deterministic Template"]
-
-    GEM --> RESP["Unified Recommendation Result"]
-    TMPL --> RESP
-    RESP --> UI
-```
-
-## Module Responsibilities
-
-- **`backend/src/modules/recommendations/recommendation-orchestrator.js`**: Coordinates feature mapping, ML inference, deterministic agronomic calculation, conflict resolution, and explanation generation.
-- **`backend/src/modules/recommendations/services/feature-mapping.service.js`**: Normalizes farming context into FastAPI ML feature inputs and checks eligibility.
-- **`backend/src/modules/recommendations/services/conflict-resolution.service.js`**: Reconciles ML predictions with deterministic agronomic rules while enforcing that fertilizer dosages come solely from the calculation engine.
-- **`backend/src/modules/recommendations/services/explanation.service.js`**: Calls Gemini with the versioned `recommendation-explanation.prompt.js` and `recommendation-explanation.schema.js`, falling back cleanly to deterministic templates.
-- **`backend/src/integrations/ml/ml.service.js`**: HTTP client for FastAPI with `AbortController` timeout and client disconnect cancellation.
-- **`ml-model/app.py`**: Exposes `/health`, `/model-info`, `/supported-crops`, `/supported-fertilizers`, and `/predict`.
+Provider failure leaves the field available for a manual retry. Resetting the analysis clears the pending input and result. See the [API reference](../api/recommendation-api.md).

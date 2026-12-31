@@ -1,5 +1,5 @@
-import { ICAR_SHC_THRESHOLDS } from '../guidelines/guideline-registry.js';
-import { convertRatePerAcreToPerHa } from '../../../shared/units/unit-converter.js';
+import { ICAR_SHC_THRESHOLDS } from './soil-thresholds.js';
+import { convertRatePerAcreToPerHa } from '../../src/shared/units/unit-converter.js';
 
 function classifyRange(val, { lowMax, mediumMax }) {
   if (val < lowMax) return 'Low';

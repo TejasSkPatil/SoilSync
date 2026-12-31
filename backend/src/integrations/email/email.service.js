@@ -42,7 +42,7 @@ export async function sendTransactionalEmail({ to, subject, text, html, meta = {
     if (capturedTestEmails.length > 100) {
       capturedTestEmails.shift();
     }
-    return { delivered: true, mode: 'test_capture' };
+    return { delivered: false, mode: 'test_capture' };
   }
 
   await tx.sendMail({

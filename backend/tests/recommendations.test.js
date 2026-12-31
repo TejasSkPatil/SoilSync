@@ -2,23 +2,16 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import * as mlServiceModule from '../src/integrations/ml/ml.service.js';
-import { GUIDELINE_REGISTRY } from '../src/modules/agronomy/guidelines/guideline-registry.js';
+import * as gemini from '../src/integrations/gemini/gemini.service.js';
+import { mockPlan } from './fixtures/mock-field-plan.js';
+import { envConfig } from '../src/config/index.js';
 import { mapFarmingContextToMlFeatures } from '../src/modules/recommendations/services/feature-mapping.service.js';
 import { resolveMlAndAgronomyConflicts } from '../src/modules/recommendations/services/conflict-resolution.service.js';
 import {
   buildApprovedFacts,
   validateGeminiExplanation,
-} from '../src/modules/recommendations/services/explanation.service.js';
+} from './fixtures/legacy-explanation.js';
 import { generateUnifiedRecommendation } from '../src/modules/recommendations/recommendation-orchestrator.js';
-
-const APPROVED_SYNTHETIC_GUIDELINE = [
-  {
-    ...GUIDELINE_REGISTRY[0],
-    id: 'synthetic-approved-phase7-guideline',
-    status: 'approved',
-    reviewStatus: 'approved',
-  },
-];
 
 const SAMPLE_CONTEXT = {
   schemaVersion: '1.0',
@@ -168,24 +161,81 @@ describe('Phase 7 Orchestration & API Endpoints', () => {
     vi.restoreAllMocks();
   });
 
-  it('produces actionable deterministic recommendation when both ML and Gemini are unavailable', async () => {
-    vi.spyOn(mlServiceModule, 'requestMlPrediction').mockResolvedValue({
-      predictionStatus: 'model_unavailable',
-      modelVersion: null,
-      predictedCategory: null,
-      candidates: [],
-      warnings: ['ML service offline'],
-    });
+  it('does not fall back when Gemini is unavailable or disabled', async () => {
+    gemini.generateStructuredContent.mockRejectedValueOnce(new Error('private provider detail'));
+    await expect(generateUnifiedRecommendation(SAMPLE_CONTEXT)).rejects.toMatchObject({ code: 'PLAN_UNAVAILABLE' });
+    envConfig.hasGeminiKey = false;
+    await expect(generateUnifiedRecommendation(SAMPLE_CONTEXT)).rejects.toMatchObject({ code: 'PLAN_DISABLED' });
+    expect(gemini.generateStructuredContent).toHaveBeenCalledTimes(1);
+  });
 
-    const result = await generateUnifiedRecommendation(SAMPLE_CONTEXT, {
-      customRegistry: APPROVED_SYNTHETIC_GUIDELINE,
-    });
+  it.each(['cotton', 'Sweet potato'])('sends the selected %s sample without private fields and reuses it for chat', async crop => {
+    const agent = request.agent(app);
+    const field = structuredClone(SAMPLE_CONTEXT);
+    field.crop = { type: crop, stage: 'flowering', variety: 'test variety' };
+    field.farm.location.village = 'PrivateVillage';
+    field.soil.selectedSampleIndex = 2;
+    field.history.fertilizerApplications = [{ product: 'test', quantity: 3, unit: 'kg' }];
+    field.farmingProblems = ['drainage'];
+    field.soil.verifiedParameters[0].filename = 'PrivateFile';
+    const res = await agent.post('/api/recommendations/generate').send({ farmingContext: field }).expect(200);
+    const data = res.body.data;
+    expect(data.farmSummary.crop).toBe(crop);
+    expect(data.agronomy.fertilizers[0].totalFieldKg).toBeCloseTo(80.9371, 4);
+    expect(data.warnings).toEqual([]);
+    const context = JSON.parse(gemini.generateStructuredContent.mock.calls[0][0].contents[0].parts[1].text);
+    expect(context).toMatchObject({ crop: field.crop, history: field.history, farmingProblems: field.farmingProblems,
+      soil: { selectedSampleIndex: 2 }, farm: { area: field.farm.area } });
+    expect(JSON.stringify(context)).not.toMatch(/Private/);
+    gemini.generateStructuredContent.mockResolvedValueOnce({ answer: 'The proposal lists 100 kg/ha. Check field drainage.' });
+    await agent.post('/api/recommendations/chat').set('x-soilsync-request', '1')
+      .send({ analysisId: data.analysisId, question: 'What should I check?' }).expect(200);
+    const chat = JSON.parse(gemini.generateStructuredContent.mock.calls[1][0].contents[0].parts[1].text);
+    expect(chat.context.field).toEqual(context);
+    expect(chat.context.sections).toHaveLength(10);
+    expect(chat.context.soilInsights.map(s => s.factId)).toEqual(field.soil.verifiedParameters.map(row => row.key));
+    expect(data.agronomy.fertilizers[0].method).toBe('Test method');
+    gemini.generateStructuredContent.mockResolvedValueOnce({ answer: 'प्रस्तावित प्रमाण १०० kg/ha आहे.' });
+    await agent.post('/api/recommendations/chat').set('x-soilsync-request', '1')
+      .send({ analysisId: data.analysisId, language: 'Marathi', question: 'What was the rate?' }).expect(200);
+    gemini.generateStructuredContent.mockResolvedValueOnce({ answer: 'प्रस्तावित प्रमाण २०० kg/ha आहे.' });
+    await agent.post('/api/recommendations/chat').set('x-soilsync-request', '1')
+      .send({ analysisId: data.analysisId, language: 'Marathi', question: 'What was the rate?' }).expect(422);
+    expect(chat.context.recommendations).toEqual(data.agronomy.fertilizers);
+    gemini.generateStructuredContent.mockResolvedValueOnce({ answer: 'Increase to 200 kg/ha.' });
+    await agent.post('/api/recommendations/chat').set('x-soilsync-request', '1')
+      .send({ analysisId: data.analysisId, question: 'Can I double it?' }).expect(422);
+  });
 
-    expect(result.status).toBe('ready');
-    expect(result.actionable).toBe(true);
-    expect(result.agronomy.fertilizers.length).toBe(3);
-    expect(result.explanation.source).toBe('deterministic_template');
-    expect(result.provenance.selectionSource).toBe('agronomy_only');
+  it('rejects invalid area, missing measurements and malformed AI rates', async () => {
+    for (const extra of [{ soil: { verifiedParameters: [] } }, { farm: { ...SAMPLE_CONTEXT.farm, area: { value: -1, unit: 'acre' } } }]) {
+      await request(app).post('/api/recommendations/generate').send({ farmingContext: { ...SAMPLE_CONTEXT, ...extra } }).expect(400);
+    }
+    expect(gemini.generateStructuredContent).not.toHaveBeenCalled();
+    for (const kgPerHectare of [-1, 'ten', 999999]) {
+      gemini.generateStructuredContent.mockResolvedValueOnce({ ...mockPlan, fertilizers: [{ ...mockPlan.fertilizers[0], kgPerHectare }] });
+      await expect(generateUnifiedRecommendation(SAMPLE_CONTEXT)).rejects.toMatchObject({ code: 'PLAN_INVALID' });
+    }
+  });
+
+  it('rejects missing sections and explanations that do not match the sample', async () => {
+    for (const invalid of [
+      { sections: { ...mockPlan.sections, water: '' } },
+      { soilInsights: mockPlan.soilInsights.slice(1) },
+      { soilInsights: [...mockPlan.soilInsights].reverse() },
+      { sections: { ...mockPlan.sections, costs: '<script>' } },
+    ]) {
+      gemini.generateStructuredContent.mockResolvedValueOnce({ ...mockPlan, ...invalid });
+      await expect(generateUnifiedRecommendation(SAMPLE_CONTEXT)).rejects.toMatchObject({ code: 'PLAN_INVALID' });
+    }
+  });
+
+  it('displays a qualitative review when Gemini cannot estimate a quantity', async () => {
+    gemini.generateStructuredContent.mockResolvedValueOnce({ ...mockPlan, fertilizers: [] });
+    const result = await generateUnifiedRecommendation(SAMPLE_CONTEXT);
+    expect(result.status).toBe('needs_review');
+    expect(result.agronomy.fertilizers).toEqual([]);
+    expect(result.explanation.source).toBe('gemini');
   });
 
   it('POST /api/recommendations/generate and POST /api/analyze return unified response', async () => {
@@ -203,15 +253,15 @@ describe('Phase 7 Orchestration & API Endpoints', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.status).toBe('needs_review');
+    expect(res.body.data.status).toBe('experimental');
     expect(res.body.data.actionable).toBe(false);
-    expect(res.body.data.explanation.source).toBe('deterministic_template');
+    expect(res.body.data.explanation.source).toBe('gemini');
 
     const aliasRes = await request(app)
       .post('/api/analyze')
       .send({ farmingContext: SAMPLE_CONTEXT });
     expect(aliasRes.status).toBe(200);
-    expect(aliasRes.body.data.status).toBe('needs_review');
+    expect(aliasRes.body.data.status).toBe('experimental');
   });
 
   it('GET /api/recommendations/capabilities returns safe public capabilities', async () => {
@@ -222,6 +272,7 @@ describe('Phase 7 Orchestration & API Endpoints', () => {
 
     const res = await request(app).get('/api/recommendations/capabilities');
     expect(res.status).toBe(200);
-    expect(res.body.data.agronomicCalculationAvailable).toBe(true);
+    expect(res.body.data.agronomicCalculationAvailable).toBe(false);
+    expect(res.body.data.recommendationProvider).toBe('gemini');
   });
 });

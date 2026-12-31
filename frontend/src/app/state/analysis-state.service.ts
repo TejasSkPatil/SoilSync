@@ -7,6 +7,7 @@ import {
   SoilParameter,
   SoilReport,
 } from '../models';
+import { NormalizedFarmingContext } from '../features/questionnaire/models/questionnaire-api.model';
 import { UnifiedRecommendationResult } from '../features/recommendations/services/recommendation-api.service';
 import {
   SOIL_PARAMETER_DEFINITIONS,
@@ -54,6 +55,7 @@ export class AnalysisStateService {
   readonly farmDetails = signal<FarmDetails>(createEmptyFarmDetails());
   readonly currentQuestionStep = signal<number>(0);
   readonly analysisResult = signal<AnalysisResult | null>(null);
+  readonly pendingField = signal<NormalizedFarmingContext | null>(null);
   readonly unifiedRecommendation = signal<UnifiedRecommendationResult | null>(null);
   readonly loading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
@@ -196,6 +198,7 @@ export class AnalysisStateService {
   }
 
   loadSampleAnalysisResult(): void {
+    this.invalidateResults();
     this.soilParameters.set(createDemoSoilParameters());
     this.farmDetails.set({ ...DEMO_FARM_DETAILS });
     this.verifiedByUser.set(true);
@@ -209,11 +212,13 @@ export class AnalysisStateService {
   }
 
   setUnifiedRecommendation(result: UnifiedRecommendationResult): void {
+    this.pendingField.set(null);
     this.unifiedRecommendation.set(result);
     this.isDemoActive.set(false);
   }
 
   invalidateResults(): void {
+    this.pendingField.set(null);
     this.analysisResult.set(null);
     this.unifiedRecommendation.set(null);
   }
@@ -232,6 +237,7 @@ export class AnalysisStateService {
   }
 
   resetAll(): void {
+    this.invalidateResults();
     this.clearUploadedFile();
     this.reportSource.set(null);
     this.consentConfirmed.set(false);

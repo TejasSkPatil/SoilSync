@@ -19,6 +19,20 @@ describe('AuthStateService', () => {
     httpMock.verify();
   });
 
+  it('starts a session on registration without requiring a verified address', () => {
+    const email = 'farmer@example.com';
+    service.register({ displayName: 'Farmer', email, password: 'valid-test-password', privacyConsent: true }).subscribe();
+    const req = httpMock.expectOne('/api/auth/register');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.headers.get('X-SoilSync-Request')).toBe('1');
+    req.flush({ success: true, data: {
+      authenticated: true, user: { email, emailVerified: false }, guestReportsCount: 1,
+    } });
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.user()?.email).toBe(email);
+    expect(service.guestReportsCount()).toBe(1);
+  });
+
   it('restores authenticated session via /api/auth/me with credentials', async () => {
     const initPromise = service.initializeSession();
 

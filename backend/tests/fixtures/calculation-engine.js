@@ -3,15 +3,15 @@ import {
   AGRONOMY_ERROR_CODES,
   AGRONOMY_SCHEMA_VERSION,
   READINESS_STATUS,
-} from '../agronomy.constants.js';
-import { convertArea, roundTo } from '../../../shared/units/unit-converter.js';
-import { selectApplicableGuideline } from '../guidelines/guideline-selector.js';
+} from './legacy-constants.js';
+import { convertArea, roundTo } from '../../src/shared/units/unit-converter.js';
+import { selectApplicableGuideline } from './guideline-selector.js';
 import { interpretSoilParameters } from './soil-interpreter.js';
 import {
   calculateNutrientBalance,
   calculatePreviousApplicationCredits,
-} from './nutrient-credit.js';
-import { balanceFertilizerProducts } from './fertilizer-balancer.js';
+} from '../../src/modules/agronomy/engine/nutrient-credit.js';
+import { balanceFertilizerProducts } from '../../src/modules/agronomy/engine/fertilizer-balancer.js';
 import { buildApplicationSchedule } from './schedule-calculator.js';
 
 export function runAgronomicCalculation(farmingContext, options = {}) {

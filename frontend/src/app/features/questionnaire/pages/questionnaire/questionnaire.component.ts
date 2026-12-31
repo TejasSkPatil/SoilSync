@@ -279,6 +279,16 @@ export class QuestionnairePageComponent implements OnInit {
     if (!q || this.qState.loading()) return;
 
     const ans = this.qState.currentAnswer();
+    if (q.id === 'crop_type' || (q.id === 'previous_crop' && !ans?.isUnknown)) {
+      const crop = typeof ans?.value === 'string' ? ans.value.trim() : '';
+      if (!crop || /^(other( crop)?|unknown)$/i.test(crop) || !/\p{L}/u.test(crop)) {
+        this.stepError.set(q.id === 'previous_crop'
+          ? 'Select a previous crop or choose Other and enter its name.'
+          : 'Select a crop or enter its name under Other Crop.');
+        return;
+      }
+      if (crop !== ans?.value) this.qState.upsertAnswer({ questionId: q.id, value: crop });
+    }
     const err = this.validateCurrentAnswer(q.id, q.required, ans);
     if (err) {
       this.stepError.set(err);

@@ -33,10 +33,7 @@ import { ToastService } from '../../../../services';
             <div>
               <p class="font-display text-lg font-bold text-[#17251B]">{{ u.displayName }}</p>
               <p class="text-xs text-[#64748B]">
-                {{ u.email }} &bull;
-                <span class="font-semibold text-[#166534]">
-                  {{ u.emailVerified ? 'Verified' : 'Unverified' }}
-                </span>
+                {{ u.email }}
                 @if (u.createdAt) {
                   &bull; Joined {{ u.createdAt | date: 'mediumDate' }}
                 }

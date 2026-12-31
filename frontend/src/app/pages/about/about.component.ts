@@ -26,14 +26,14 @@ import { SectionHeaderComponent } from '../../shared';
         <article class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
           <h2 class="font-display text-xl font-bold text-[#166534]">How SoilSync Works</h2>
           <p class="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
-            SoilSync combines three complementary layers: Google Gemini AI for reading diverse soil report formats and explaining results in plain language, a Scikit-learn machine learning service for agronomic pattern modeling, and a verified agricultural calculation engine.
+            Gemini reads your uploaded report. After you verify the readings and confirm your farm details, Gemini proposes fertilizers for your crop and answers follow-up questions.
           </p>
         </article>
 
         <article class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
           <h2 class="font-display text-xl font-bold text-[#166534]">Current Scope &amp; Limitations</h2>
           <p class="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
-            In Phase 3, the complete frontend workflow—report upload preview, manual entry, parameter verification, 12-step questionnaire, charts, and print-ready results—is implemented. Live Gemini report extraction (Phase 4), ML model training, and MongoDB report persistence (Phase 8) are scheduled for upcoming phases.
+            AI estimates depend on accurate readings and field details. Check the proposed products, rates and timing with a local agronomist before use.
           </p>
         </article>
 

@@ -1,3 +1,4 @@
+import { cropNameSchema } from '../../shared/crop-name.js';
 import { z } from 'zod';
 import { QUESTION_BANK_MAP } from './question-bank/index.js';
 import {
@@ -15,6 +16,9 @@ export const soilContextSchema = z
           key: z.string().min(1),
           value: z.union([z.number(), z.string(), z.null()]),
           unit: z.string().nullable().optional(),
+          basis: z.string().max(100).nullish(),
+          qualifier: z.string().max(100).nullish(),
+          laboratoryStatus: z.string().max(100).nullish(),
           verificationStatus: z.string().optional(),
         })
       )
@@ -24,12 +28,16 @@ export const soilContextSchema = z
   .nullable()
   .optional();
 
+const isCropQuestion = id => id === 'crop_type' || id === 'previous_crop';
+
 export const answerItemSchema = z.object({
   questionId: z.string().min(1).max(64),
   value: z.any(),
   unit: z.string().max(40).nullable().optional(),
   isUnknown: z.boolean().optional(),
-});
+}).transform(answer => isCropQuestion(answer.questionId) && typeof answer.value === 'string'
+  ? { ...answer, value: answer.value.trim() }
+  : answer);
 
 export const questionnaireRequestSchema = z.object({
   schemaVersion: z.string().optional().default('1.0'),
@@ -60,6 +68,15 @@ export function validateSubmittedAnswers(answers = []) {
         code: QUESTIONNAIRE_ERROR_CODES.INVALID_QUESTION_ID,
         questionId: ans.questionId,
         message: `Unsupported question identifier "${ans.questionId}".`,
+      });
+      continue;
+    }
+
+    if (ans.questionId === 'previous_crop' && ans.isUnknown && ans.value !== 'unknown') {
+      errors.push({
+        code: QUESTIONNAIRE_ERROR_CODES.INVALID_ANSWER,
+        questionId: ans.questionId,
+        message: 'Choose Not Sure or enter a previous crop.',
       });
       continue;
     }
@@ -141,8 +158,12 @@ export function validateSubmittedAnswers(answers = []) {
       }
     }
 
-    if (ans.questionId === 'crop_type' && ans.value === 'other') {
-      warnings.push('Selected crop is "Other"; crop-specific fertilizer support may be limited in future phases.');
+    if (isCropQuestion(ans.questionId) && !cropNameSchema.safeParse(ans.value).success) {
+      errors.push({
+        code: QUESTIONNAIRE_ERROR_CODES.INVALID_ANSWER,
+        questionId: ans.questionId,
+        message: 'Enter a crop name of up to 80 characters.',
+      });
     }
   }
 

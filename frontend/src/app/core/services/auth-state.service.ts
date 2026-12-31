@@ -64,64 +64,33 @@ export class AuthStateService {
     email: string;
     password: string;
     privacyConsent: true;
-  }): Observable<ApiResponse<{ user: AuthenticatedUser; requiresEmailVerification: boolean; emailDelivered: boolean }>> {
-    return this.http
-      .post<ApiResponse<{ user: AuthenticatedUser; requiresEmailVerification: boolean; emailDelivered: boolean }>>(
-        `${this.baseUrl}/auth/register`,
-        payload,
-        { withCredentials: true, headers: this.csrfHeaders }
-      )
-      .pipe(
-        tap((res) => {
-          if (res.success && res.data) {
-            this.status.set('verification_pending');
-          }
-        }),
-        catchError((err) => of(this.mapError(err, 'Registration failed. Please check your details.')))
-      );
+  }) {
+    return this.startSession('register', payload, 'Registration failed. Please check your details.');
   }
 
-  login(payload: {
-    email: string;
-    password: string;
-    rememberMe?: boolean;
-  }): Observable<ApiResponse<{ authenticated: boolean; user: AuthenticatedUser; guestReportsCount: number }>> {
+  login(payload: { email: string; password: string; rememberMe?: boolean }) {
+    return this.startSession('login', payload, 'Your email or password is incorrect.');
+  }
+
+  loginWithGoogle(idToken: string, rememberMe = false) {
+    return this.startSession('google', { idToken, rememberMe }, 'Google Sign-In failed.');
+  }
+
+  private startSession(action: 'register' | 'login' | 'google', payload: object, fallback: string) {
     return this.http
       .post<ApiResponse<{ authenticated: boolean; user: AuthenticatedUser; guestReportsCount: number }>>(
-        `${this.baseUrl}/auth/login`,
-        payload,
+        `${this.baseUrl}/auth/${action}`, payload,
         { withCredentials: true, headers: this.csrfHeaders }
       )
       .pipe(
         tap((res) => {
-          if (res.success && res.data?.user) {
+          if (res.success && res.data?.authenticated && res.data.user) {
             this.user.set(res.data.user);
             this.guestReportsCount.set(res.data.guestReportsCount || 0);
             this.status.set('authenticated');
           }
         }),
-        catchError((err) => of(this.mapError(err, 'Your email or password is incorrect.')))
-      );
-  }
-
-  loginWithGoogle(idToken: string, rememberMe = false): Observable<
-    ApiResponse<{ authenticated: boolean; user: AuthenticatedUser; guestReportsCount: number }>
-  > {
-    return this.http
-      .post<ApiResponse<{ authenticated: boolean; user: AuthenticatedUser; guestReportsCount: number }>>(
-        `${this.baseUrl}/auth/google`,
-        { idToken, rememberMe },
-        { withCredentials: true, headers: this.csrfHeaders }
-      )
-      .pipe(
-        tap((res) => {
-          if (res.success && res.data?.user) {
-            this.user.set(res.data.user);
-            this.guestReportsCount.set(res.data.guestReportsCount || 0);
-            this.status.set('authenticated');
-          }
-        }),
-        catchError((err) => of(this.mapError(err, 'Google Sign-In failed.')))
+        catchError((err) => of(this.mapError(err, fallback)))
       );
   }
 

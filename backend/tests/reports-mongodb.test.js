@@ -1,3 +1,4 @@
+import './fixtures/mock-field-plan.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -161,6 +162,9 @@ describe('Phase 8: MongoDB Persistence, Ownership Isolation & PDF Generation', (
     expect(detailRes.status).toBe(200);
     expect(detailRes.body.data.title).toBe('Kharif Maize Block A');
     expect(detailRes.body.data.snapshot.farmSummary.crop).toBe('maize');
+    expect(detailRes.body.data.snapshot.explanation.sections).toHaveLength(10);
+    expect(detailRes.body.data.snapshot.explanation.soilInsights).toHaveLength(5);
+    expect(detailRes.body.data.snapshot.agronomy.fertilizers[0].method).toBe('Test method');
   });
 
   it('enforces strict cross-session ownership isolation across all operations', async () => {

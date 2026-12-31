@@ -1,136 +1,91 @@
-import { envConfig, logger } from '../../config/index.js';
-import { requestMlPrediction } from '../../integrations/ml/ml.service.js';
-import { runAgronomicCalculation } from '../agronomy/engine/calculation-engine.js';
-import { AGRONOMY_ENGINE_VERSION } from '../agronomy/agronomy.constants.js';
-import { mapFarmingContextToMlFeatures } from './services/feature-mapping.service.js';
-import { resolveMlAndAgronomyConflicts } from './services/conflict-resolution.service.js';
-import { generateFarmerExplanation } from './services/explanation.service.js';
+import { z } from 'zod';
+import { envConfig } from '../../config/index.js';
+import { generateStructuredContent } from '../../integrations/gemini/gemini.service.js';
+import { FIELD_PLAN_PROMPT, FIELD_PLAN_SCHEMA, FIELD_SECTIONS } from '../../integrations/gemini/prompts/field-plan.prompt.js';
+import { AppError, HTTP_STATUS } from '../../shared/index.js';
+import { convertArea, convertRatePerHaToPerAcre, roundTo } from '../../shared/units/unit-converter.js';
 
-export async function generateUnifiedRecommendation(
-  farmingContext,
-  { bagWeightKg = null, customRegistry, signal, requestId } = {}
-) {
-  const startedAt = Date.now();
+const plain = (max, readings = []) => z.string().trim().min(1).max(max).refine(value =>
+  !/[<>]|https?:|www\.|\bguaranteed\b/i.test(value) &&
+  [...value.matchAll(/(\d+(?:\.\d+)?)\s*(kg|bags?|grams?|tonnes?)\b/gi)].every(([, amount, unit]) =>
+    readings.some(row => Number(row.value) === Number(amount) && row.unit?.toLowerCase().startsWith(unit.toLowerCase()))));
+const fertilizer = z.object({
+  product: plain(100), grade: plain(60), timing: plain(650), method: plain(750), reason: plain(950),
+  kgPerHectare: z.number().finite().positive().max(10000),
+}).strict();
+const planSchema = readings => z.object({
+  summary: plain(1600, readings),
+  sections: z.object(Object.fromEntries(Object.keys(FIELD_SECTIONS).map(key => [key, plain(1400, readings)]))).strict(),
+  soilInsights: z.array(z.object({
+    key: z.string(), explanation: plain(1000, readings),
+  }).strict()).length(readings.length).refine(items => items.every((item, i) => item.key === readings[i]?.key)),
+  fertilizers: z.array(fertilizer).max(6).refine(items =>
+    new Set(items.map(item => item.product.toLowerCase())).size === items.length),
+  precautions: z.array(plain(600)).max(5),
+}).strict();
 
-  // 1. ML Feature Mapping & Eligibility + Non-blocking Inference
-  let mlFeatureCheck = mapFarmingContextToMlFeatures(farmingContext);
-  let mlResult = {
-    predictionStatus: mlFeatureCheck.status,
-    modelVersion: null,
-    predictedCategory: null,
-    candidates: [],
-    warnings: mlFeatureCheck.warnings,
-  };
-
-  if (!envConfig.enableMlAssistance) {
-    mlResult = {
-      predictionStatus: 'disabled',
-      modelVersion: null,
-      predictedCategory: null,
-      candidates: [],
-      warnings: ['ML assistance is disabled by configuration.'],
-    };
-  } else if (mlFeatureCheck.eligible) {
-    mlResult = await requestMlPrediction(mlFeatureCheck.features, {
-      externalSignal: signal,
-    });
+export function buildFieldResult(context, raw) {
+  const parsed = planSchema(context.soil.verifiedParameters).safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError('Gemini returned an invalid plan. Please retry.', HTTP_STATUS.UNPROCESSABLE_ENTITY, 'PLAN_INVALID');
   }
-
-  // 2. Authoritative Phase 6 Agronomy Calculation Engine
-  const agronomyResult = runAgronomicCalculation(farmingContext, {
-    customRegistry,
-    bagWeightKg,
-  });
-
-  // 3. Conflict Resolution & Decision Trace
-  const conflictResolution = resolveMlAndAgronomyConflicts({
-    mlResult,
-    agronomyResult,
-  });
-
-  // 4. Gemini Farmer-Friendly Explanation (with Deterministic Fallback)
-  const explanation = await generateFarmerExplanation({
-    farmingContext,
-    agronomyResult,
-    signal,
-  });
-
-  const requiredActions = [];
-  if (!agronomyResult.actionable) {
-    for (const w of agronomyResult.warnings) {
-      requiredActions.push(w.message);
-    }
-  }
-
-  const unifiedResult = {
-    status: agronomyResult.status,
-    actionable: agronomyResult.actionable,
+  const { crop, soil, farm, irrigation } = context;
+  const { areaHectares } = convertArea(farm.area.value, farm.area.unit);
+  const { summary, precautions, fertilizers, sections, soilInsights } = parsed.data;
+  const products = fertilizers.map(({ product, grade, timing, method, reason, kgPerHectare }, index) => ({
+    productId: 'proposal-' + index, fertilizerName: product, shortName: product, grade, timing, method, reason,
+    kgPerHectare, kgPerAcre: roundTo(convertRatePerHaToPerAcre(kgPerHectare), 4),
+    totalFieldKg: roundTo(kgPerHectare * areaHectares, 4), restrictions: [],
+  }));
+  const promptVersion = 'field-plan-v2';
+  return {
+    status: products.length ? 'experimental' : 'needs_review',
+    actionable: false,
     farmSummary: {
-      crop: farmingContext?.crop?.type ?? null,
-      cropStage: farmingContext?.crop?.stage ?? null,
-      area: agronomyResult.farmArea,
-      location: farmingContext?.farm?.location ?? null,
-      season: farmingContext?.farm?.season ?? null,
-      irrigationMethod: farmingContext?.irrigation?.method ?? null,
-      selectedSampleIndex: farmingContext?.soil?.selectedSampleIndex ?? 1,
+      crop: crop.type, cropStage: crop.stage, area: { ...farm.area, hectares: areaHectares },
+      location: farm.location, season: farm.season, irrigationMethod: irrigation?.method,
+      selectedSampleIndex: soil.selectedSampleIndex,
     },
     soilAnalysis: {
-      measurements: farmingContext?.soil?.verifiedParameters || [],
-      classifications: agronomyResult.soilInterpretation,
-      warnings: agronomyResult.warnings.filter((w) => w.code === 'UNKNOWN_NUTRIENT_BASIS'),
+      measurements: soil.verifiedParameters,
+      classifications: soil.verifiedParameters.map(row => ({ ...row, classification: row.laboratoryStatus || null, classificationSource: row.laboratoryStatus ? 'lab' : null })),
+      warnings: [],
     },
-    machineLearning: {
-      status: mlResult.predictionStatus,
-      modelVersion: mlResult.modelVersion,
-      predictedCategory: mlResult.predictedCategory,
-      usedForSelection: conflictResolution.selectionSource === 'agronomy_with_validated_ml_ranking',
-      acceptedCandidates: conflictResolution.acceptedCandidates,
-      rejectedCandidates: conflictResolution.rejectedCandidates,
-      warnings: mlResult.warnings || [],
+    machineLearning: { status: 'disabled', modelVersion: null, predictedCategory: null, usedForSelection: false, acceptedCandidates: [], rejectedCandidates: [], warnings: [] },
+    agronomy: { nutrientRequirements: null, fertilizers: products, applicationSchedule: [] },
+    explanation: {
+      source: 'gemini', promptVersion, summary, precautions, fertilizerReasons: [],
+      soilInsights: soilInsights.map(({ key, explanation }) => ({ factId: key, explanation })),
+      sections: Object.entries(FIELD_SECTIONS).map(([id, [title]]) => ({ id, title, text: sections[id] })),
+      scheduleExplanation: [], irrigationGuidance: [], organicInputGuidance: [], nextSteps: [],
     },
-    agronomy: {
-      guideline: agronomyResult.guideline,
-      nutrientRequirements: agronomyResult.nutrientRequirements,
-      nutrientCredits: agronomyResult.previousNutrientCredits,
-      organicCredits: agronomyResult.organicNutrientCredits,
-      remainingNutrients: agronomyResult.remainingNutrients,
-      fertilizers: agronomyResult.fertilizerProducts,
-      applicationSchedule: agronomyResult.applicationSchedule,
-    },
-    explanation,
     quality: {
-      soilVerified: (farmingContext?.soil?.verifiedParameters || []).length > 0,
-      questionnaireComplete: Boolean(farmingContext?.dataQuality?.questionnaireComplete ?? true),
-      guidelineApproved: agronomyResult.guideline?.reviewStatus === 'approved',
-      nutrientBalanceValidated: agronomyResult.actionable,
-      mlAssistanceAvailable: mlResult.predictionStatus === 'eligible',
-      aiExplanationAvailable: explanation.source === 'gemini',
+      soilVerified: true, questionnaireComplete: context.dataQuality?.questionnaireComplete ?? false,
+      nutrientBalanceValidated: false, mlAssistanceAvailable: false, aiExplanationAvailable: true,
     },
     provenance: {
-      engineVersion: AGRONOMY_ENGINE_VERSION,
-      guidelineId: agronomyResult.guideline?.id ?? null,
-      guidelineVersion: agronomyResult.guideline?.version ?? null,
-      selectionSource: conflictResolution.selectionSource,
-      mlModelVersion: mlResult.modelVersion,
-      explanationSource: explanation.source,
-      explanationPromptVersion: explanation.promptVersion,
-      geminiModel: explanation.source === 'gemini' ? envConfig.geminiModel : null,
-      calculatedAt: new Date().toISOString(),
+      selectionSource: 'gemini', explanationSource: 'gemini', explanationPromptVersion: promptVersion,
+      geminiModel: envConfig.geminiModel, calculatedAt: new Date().toISOString(),
     },
-    warnings: agronomyResult.warnings,
-    requiredActions,
-    references: agronomyResult.guideline?.sourceReferences || [],
-    calculationTrace: agronomyResult.calculationTrace,
+    warnings: [], requiredActions: [], references: [], calculationTrace: [],
   };
+}
 
-  logger.info('Recommendation orchestration completed', {
-    requestId,
-    status: unifiedResult.status,
-    actionable: unifiedResult.actionable,
-    mlStatus: unifiedResult.machineLearning.status,
-    explanationSource: unifiedResult.explanation.source,
-    durationMs: Date.now() - startedAt,
-  });
-
-  return unifiedResult;
+export async function generateUnifiedRecommendation(context, { signal } = {}) {
+  if (!envConfig.hasGeminiKey || !envConfig.enableAiExplanations) {
+    throw new AppError('Gemini is not configured.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'PLAN_DISABLED');
+  }
+  let raw;
+  try {
+    raw = await generateStructuredContent({
+      contents: [{ role: 'user', parts: [{ text: FIELD_PLAN_PROMPT }, { text: JSON.stringify(context) }] }],
+      responseSchema: FIELD_PLAN_SCHEMA, externalSignal: signal, maxRetries: Math.min(1, envConfig.geminiMaxRetries),
+    });
+  } catch (error) {
+    if (error.code === 'AI_RATE_LIMITED') {
+      throw new AppError('Gemini quota reached. Please retry later.', HTTP_STATUS.TOO_MANY_REQUESTS, error.code);
+    }
+    throw new AppError('Gemini could not generate a plan.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'PLAN_UNAVAILABLE');
+  }
+  return buildFieldResult(context, raw);
 }

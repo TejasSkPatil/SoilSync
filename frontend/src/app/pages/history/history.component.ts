@@ -96,6 +96,7 @@ import {
         >
           <option value="all">All Statuses</option>
           <option value="ready">Ready</option>
+          <option value="experimental">AI estimate</option>
           <option value="needs_review">Needs Review</option>
           <option value="insufficient_data">Incomplete</option>
           <option value="unsupported_crop">Unsupported</option>

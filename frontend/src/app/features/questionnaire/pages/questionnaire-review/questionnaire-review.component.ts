@@ -1,13 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { environment } from '../../../../../environments/environment';
 import { ToastService } from '../../../../services';
 import { AnalysisStateService } from '../../../../state/analysis-state.service';
 import { DemoBannerComponent, IconComponent, ProgressStepperComponent } from '../../../../shared';
 import { QuestionnaireApiService } from '../../services/questionnaire-api.service';
 import { QuestionnaireStateService } from '../../state/questionnaire-state.service';
-import { RecommendationApiService } from '../../../recommendations/services/recommendation-api.service';
 
 @Component({
   selector: 'app-questionnaire-review',
@@ -175,33 +173,10 @@ import { RecommendationApiService } from '../../../recommendations/services/reco
               class="mt-1 h-4 w-4 rounded border-[#166534] text-[#166534]"
             />
             <span class="text-sm font-medium text-[#17251B]">
-              I have reviewed my soil and farming information and confirm that the details are correct to the best of my knowledge.
+              I have reviewed my soil and farming information and confirm that the details are correct to the best of my knowledge. Send my verified readings, crop, district, field conditions and input history to Gemini for a fertilizer proposal.
             </span>
           </label>
         </div>
-
-        <!-- Phase 6 Readiness Banner after submission -->
-        @if (qState.normalizedContext(); as ctx) {
-          <div class="mt-6 rounded-2xl border border-[#166534]/25 bg-[#F0FDF4] p-5">
-            <p class="font-display text-base font-bold text-[#166534]">
-              Farming Context Collected &amp; Validated
-            </p>
-            <p class="mt-1 text-sm text-[#17251B]">
-              Normalized area: {{ ctx.farm.area.areaHectares?.toFixed(4) }} hectares &bull;
-              Recommendation readiness: <strong class="uppercase">{{ ctx.dataQuality.recommendationReadiness }}</strong>.
-              Fertilizer dosage calculations belong to Phase 6.
-            </p>
-            @if (demoEnabled) {
-              <button
-                type="button"
-                (click)="viewSampleResults()"
-                class="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[#92400E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#78350F]"
-              >
-                View Sample Results (Demo Mode)
-              </button>
-            }
-          </div>
-        }
 
         <!-- Actions -->
         <div class="mt-8 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-[#E2E8E0] pt-6 sm:flex-row sm:items-center">
@@ -218,7 +193,7 @@ import { RecommendationApiService } from '../../../recommendations/services/reco
             (click)="confirmAndComplete()"
             class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-60"
           >
-            {{ submitting() ? 'Preparing Your Fertilizer Plan...' : 'Generate My Fertilizer Plan' }}
+            {{ submitting() ? 'Preparing Your Fertilizer Plan...' : 'Ask Gemini for My Fertilizer Plan' }}
             <app-icon name="chevron-right" sizeClass="h-4 w-4" />
           </button>
         </div>
@@ -230,11 +205,9 @@ export class QuestionnaireReviewPageComponent implements OnInit {
   readonly analysisState = inject(AnalysisStateService);
   readonly qState = inject(QuestionnaireStateService);
   private readonly api = inject(QuestionnaireApiService);
-  private readonly recommendationApi = inject(RecommendationApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
-  readonly demoEnabled = environment.demoMode;
   readonly confirmed = signal(false);
   readonly submitting = signal(false);
   readonly errorMsg = signal<string | null>(null);
@@ -321,17 +294,10 @@ export class QuestionnaireReviewPageComponent implements OnInit {
     this.api.complete(soilContext, this.qState.answers()).subscribe((res) => {
       if (res.success && res.data) {
         this.qState.normalizedContext.set(res.data.farmingContext);
-        this.recommendationApi.generate(res.data.farmingContext).subscribe((recRes) => {
-          this.submitting.set(false);
-          if (recRes.success && recRes.data) {
-            this.analysisState.setUnifiedRecommendation(recRes.data);
-            this.router.navigate(['/results']);
-          } else {
-            this.errorMsg.set(
-              recRes.error?.message || 'Unable to generate recommendation right now.'
-            );
-          }
-        });
+        this.analysisState.invalidateResults();
+        this.analysisState.pendingField.set(res.data.farmingContext);
+        this.submitting.set(false);
+        this.router.navigate(['/results']);
       } else {
         this.submitting.set(false);
         this.errorMsg.set(
@@ -339,10 +305,5 @@ export class QuestionnaireReviewPageComponent implements OnInit {
         );
       }
     });
-  }
-
-  viewSampleResults(): void {
-    this.analysisState.loadSampleAnalysisResult();
-    this.router.navigate(['/results']);
   }
 }

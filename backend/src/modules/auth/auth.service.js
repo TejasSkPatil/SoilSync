@@ -54,7 +54,7 @@ export function toPublicUserDto(userDoc) {
   };
 }
 
-export async function registerFarmer({ displayName, email, password }) {
+export async function registerFarmer({ displayName, email, password, userAgent = '' }) {
   ensureDb();
   const normalized = normalizeEmail(email);
   const existing = await UserModel.findOne({ normalizedEmail: normalized }).lean();
@@ -79,36 +79,8 @@ export async function registerFarmer({ displayName, email, password }) {
     accountStatus: 'active',
   });
 
-  const { rawToken } = await createSingleUseToken({
-    userId: created.userId,
-    purpose: 'verify_email',
-    ttlSeconds: envConfig.emailVerificationTtlSeconds,
-  });
-
-  const verifyUrl = `${envConfig.appPublicUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
-  const mail = buildVerifyEmailTemplate({
-    displayName: created.displayName,
-    verifyUrl,
-  });
-
-  let emailDelivery = { delivered: false, mode: 'unconfigured' };
-  try {
-    emailDelivery = await sendTransactionalEmail({
-      to: created.email,
-      ...mail,
-      meta: { purpose: 'verify_email', userId: created.userId },
-    });
-  } catch {
-    // Preserve created account even if SMTP temporarily fails
-    emailDelivery = { delivered: false, mode: 'failed' };
-  }
-
-  const safeUser = toPublicUserDto(created.toObject());
-  return {
-    user: safeUser,
-    requiresEmailVerification: true,
-    emailDelivered: emailDelivery.delivered,
-  };
+  const session = await createAuthSession({ userId, rememberMe: false, userAgent });
+  return { user: toPublicUserDto(created.toObject()), session, rememberMe: false };
 }
 
 export async function loginFarmerWithPassword({
@@ -140,14 +112,6 @@ export async function loginFarmerWithPassword({
       'Your email or password is incorrect.',
       HTTP_STATUS.UNAUTHORIZED,
       'INVALID_CREDENTIALS'
-    );
-  }
-
-  if (!user.emailVerified) {
-    throw new AppError(
-      'Please verify your email address before signing in.',
-      HTTP_STATUS.FORBIDDEN,
-      'EMAIL_NOT_VERIFIED'
     );
   }
 
@@ -250,6 +214,9 @@ export async function verifyFarmerEmail(rawToken) {
 
 export async function resendVerificationEmail(email) {
   ensureDb();
+  if (!envConfig.hasSmtpConfig) {
+    return { sent: false, message: 'Email verification is optional. You can sign in with your password.' };
+  }
   const normalized = normalizeEmail(email);
   const user = await UserModel.findOne({
     normalizedEmail: normalized,
@@ -277,7 +244,7 @@ export async function resendVerificationEmail(email) {
   // Enumeration-resistant response
   return {
     sent: true,
-    message: 'If an unverified account exists for this email, verification instructions have been sent.',
+    message: 'If your account needs verification, check your inbox for a link.',
   };
 }
 

@@ -17,7 +17,7 @@ import { ToastService } from '../../../../services';
           Access your soil reports and personalized farming insights.
         </p>
 
-        <form (ngSubmit)="submit()" class="mt-6 space-y-4">
+        <form ngNativeValidate (ngSubmit)="submit()" class="mt-6 space-y-4">
           <div>
             <label for="login-email" class="block text-xs font-semibold text-[#17251B]">
               Email Address
@@ -25,7 +25,7 @@ import { ToastService } from '../../../../services';
             <input
               id="login-email"
               name="email"
-              type="email"
+              type="email" maxlength="254"
               required
               autocomplete="email"
               [ngModel]="email()"
@@ -76,14 +76,14 @@ import { ToastService } from '../../../../services';
           </label>
 
           @if (errorMessage()) {
-            <div class="rounded-xl border border-[#DC2626]/30 bg-red-50 p-3 text-xs text-[#DC2626]">
+            <div role="alert" class="rounded-xl border border-[#DC2626]/30 bg-red-50 p-3 text-xs text-[#DC2626]">
               {{ errorMessage() }}
             </div>
           }
 
           <button
             type="submit"
-            [disabled]="loading() || !email().trim() || !password()"
+            [disabled]="loading()"
             class="min-h-[44px] w-full rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-50"
           >
             {{ loading() ? 'Signing In...' : 'Sign In' }}
@@ -109,9 +109,6 @@ import { ToastService } from '../../../../services';
             <a routerLink="/register" class="font-semibold text-[#166534] hover:underline">
               Create an account
             </a>
-            <a routerLink="/upload" class="font-semibold text-[#64748B] hover:text-[#17251B]">
-              Continue as Guest &rarr;
-            </a>
           </div>
         </div>
       </div>
@@ -132,6 +129,7 @@ export class LoginComponent {
   readonly errorMessage = signal<string | null>(null);
 
   submit(): void {
+    if (this.loading()) return;
     this.loading.set(true);
     this.errorMessage.set(null);
 

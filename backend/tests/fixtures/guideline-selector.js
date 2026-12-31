@@ -1,6 +1,4 @@
-import { GUIDELINE_REGISTRY } from './guideline-registry.js';
-
-export function selectApplicableGuideline(farmingContext, customRegistry = GUIDELINE_REGISTRY) {
+export function selectApplicableGuideline(farmingContext, customRegistry = []) {
   const crop = farmingContext?.crop?.type?.toLowerCase();
   const state = farmingContext?.farm?.location?.state?.toLowerCase();
   const season = farmingContext?.farm?.season?.toLowerCase();

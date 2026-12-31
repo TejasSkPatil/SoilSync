@@ -1,3 +1,4 @@
+import './fixtures/mock-field-plan.js';
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
@@ -17,9 +18,9 @@ import {
   calculateNutrientBalance,
   calculatePreviousApplicationCredits,
 } from '../src/modules/agronomy/engine/nutrient-credit.js';
-import { interpretSoilParameters } from '../src/modules/agronomy/engine/soil-interpreter.js';
-import { runAgronomicCalculation } from '../src/modules/agronomy/engine/calculation-engine.js';
-import { GUIDELINE_REGISTRY } from '../src/modules/agronomy/guidelines/guideline-registry.js';
+import { interpretSoilParameters } from './fixtures/soil-interpreter.js';
+import { runAgronomicCalculation } from './fixtures/calculation-engine.js';
+import { GUIDELINE_REGISTRY } from './fixtures/legacy-registry.js';
 
 const APPROVED_SYNTHETIC_GUIDELINE = [
   {
@@ -152,7 +153,7 @@ describe('Phase 6 Fundamental Arithmetic & Invariant Tests', () => {
   });
 
   it('Safety gate: withholds actionable quantities when guideline is pending_review', () => {
-    const res = runAgronomicCalculation(VALID_CONTEXT);
+    const res = runAgronomicCalculation(VALID_CONTEXT, { customRegistry: GUIDELINE_REGISTRY });
     expect(res.actionable).toBe(false);
     expect(res.status).toBe('needs_review');
     expect(res.fertilizerProducts).toEqual([]);
@@ -176,11 +177,11 @@ describe('Phase 6 Fundamental Arithmetic & Invariant Tests', () => {
 });
 
 describe('Agronomy Express API Integration Tests', () => {
-  it('GET /api/agronomy/coverage returns crop coverage matrix', async () => {
+  it('GET /api/agronomy/coverage has no local crop restrictions', async () => {
     const res = await request(app).get('/api/agronomy/coverage');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.coverage.length).toBe(5);
+    expect(res.body.data).toEqual({ coverage: [], provider: 'gemini' });
   });
 
   it('GET /api/agronomy/fertilizers returns fertilizer product catalog', async () => {
@@ -189,16 +190,15 @@ describe('Agronomy Express API Integration Tests', () => {
     expect(res.body.data.fertilizers.some((f) => f.shortName === 'DAP')).toBe(true);
   });
 
-  it('GET /api/agronomy/guidelines/:id returns public guideline metadata or 404', async () => {
+  it('GET /api/agronomy/guidelines/:id is retired', async () => {
     const okRes = await request(app).get('/api/agronomy/guidelines/maharashtra-maize-mpkv-v1');
-    expect(okRes.status).toBe(200);
-    expect(okRes.body.data.reviewStatus).toBe('pending_review');
+    expect(okRes.status).toBe(404);
 
     const notFound = await request(app).get('/api/agronomy/guidelines/nonexistent');
     expect(notFound.status).toBe(404);
   });
 
-  it('POST /api/agronomy/calculate returns needs_review for unapproved guideline without Gemini/ML', async () => {
+  it('POST /api/agronomy/calculate uses the same Gemini provider as Results', async () => {
     const res = await request(app)
       .post('/api/agronomy/calculate')
       .send({ farmingContext: VALID_CONTEXT });
@@ -206,7 +206,7 @@ describe('Agronomy Express API Integration Tests', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.actionable).toBe(false);
-    expect(res.body.data.status).toBe('needs_review');
-    expect(res.body.data.calculationTrace.length).toBeGreaterThan(0);
+    expect(res.body.data.status).toBe('experimental');
+    expect(res.body.data.provenance.selectionSource).toBe('gemini');
   });
 });

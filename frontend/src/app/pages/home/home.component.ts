@@ -125,7 +125,7 @@ interface HomeFaqItem {
         <app-section-header
           eyebrow="Platform Capabilities"
           title="Key Features"
-          subtitle="Clear distinction between active Phase 3 capabilities and upcoming backend phases."
+          subtitle="From verified soil readings to a field-specific Gemini proposal."
         />
 
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -361,17 +361,17 @@ export class HomeComponent implements OnInit {
     {
       question: 'Which crops are supported?',
       answer:
-        'Phase 3 supports Maize, Wheat, Rice, Soybean, and Cotton in the interactive questionnaire and demonstration layouts.',
+        'The questionnaire includes maize, wheat, rice, soybean and cotton.',
     },
     {
       question: 'How are recommendations generated?',
       answer:
-        'In future backend phases, verified soil values will be processed by a deterministic agricultural calculation engine, a trained Scikit-learn ML model, and Gemini AI explanations. In Phase 3, sample results are clearly labeled as Demo Mode.',
+        'Gemini uses your verified readings and farm details to suggest fertilizer products and timing. SoilSync converts proposed rates to your field area. Confirm estimates with an agronomist before use.',
     },
     {
       question: 'Is my soil report stored?',
       answer:
-        'During Phase 3, uploaded files and entered soil values remain in browser memory only and are not permanently stored in localStorage. Database persistence is scheduled for Phase 8.',
+        'Gemini processes uploaded reports and field details. SoilSync temporarily stores analyses for chat and PDF export. You can save reports to your history.',
     },
     {
       question: 'Can I download my analysis?',

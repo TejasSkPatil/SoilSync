@@ -2,7 +2,6 @@ export type AuthStatus =
   | 'initializing'
   | 'guest'
   | 'authenticated'
-  | 'verification_pending'
   | 'expired';
 
 export interface UserProfilePreferences {

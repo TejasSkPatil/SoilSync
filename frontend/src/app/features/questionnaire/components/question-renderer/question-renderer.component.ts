@@ -40,10 +40,11 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
             @for (opt of q.options; track opt.value) {
               <button
                 type="button"
-                (click)="emitSimple(opt.value)"
+                (click)="selectCrop(opt.value)"
+                [attr.aria-pressed]="selectedOption() === opt.value"
                 class="overflow-hidden rounded-2xl border-2 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#166534]"
                 [class]="
-                  answer()?.value === opt.value
+                  selectedOption() === opt.value
                     ? 'border-[#166534] bg-[#F0FDF4] ring-2 ring-[#DCFCE7]'
                     : 'border-[#E2E8E0] bg-white hover:border-[#166534]/50'
                 "
@@ -52,21 +53,11 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                   <img [src]="imgSrc" [alt]="opt.label" class="h-28 w-full object-cover" />
                 } @else {
                   <div class="flex h-28 items-center justify-center bg-[#F8FAF5] text-xs font-semibold text-[#64748B]">
-                    Other Crop
+                    Enter your own crop
                   </div>
                 }
                 <div class="p-3.5 flex items-center justify-between gap-2">
                   <span class="font-display text-base font-bold text-[#17251B]">{{ opt.label }}</span>
-                  <span
-                    class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                    [class]="
-                      opt.supported === false
-                        ? 'bg-amber-100 text-[#92400E]'
-                        : 'bg-[#DCFCE7] text-[#166534]'
-                    "
-                  >
-                    {{ opt.supported === false ? 'Limited' : 'Supported' }}
-                  </span>
                 </div>
               </button>
             }
@@ -136,7 +127,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
               type="search"
               [ngModel]="searchFilter()"
               (ngModelChange)="searchFilter.set($event)"
-              placeholder="Search options..."
+              [placeholder]="q.id === 'previous_crop' ? 'Search crops or choose Other' : 'Search options...'"
               aria-label="Search options"
               class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
             />
@@ -144,10 +135,11 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
               @for (opt of filteredOptions(); track opt.value) {
                 <button
                   type="button"
-                  (click)="emitSimple(opt.value, opt.value === 'unknown')"
+                  (click)="q.id === 'previous_crop' ? selectCrop(opt.value) : emitSimple(opt.value, opt.value === 'unknown')"
+                  [attr.aria-pressed]="selectedOption() === opt.value"
                   class="min-h-[44px] rounded-xl border-2 px-3.5 py-2 text-left text-sm font-medium"
                   [class]="
-                    answer()?.value === opt.value
+                    selectedOption() === opt.value
                       ? 'border-[#166534] bg-[#F0FDF4] text-[#166534] font-semibold'
                       : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]/50'
                   "
@@ -318,6 +310,15 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
           }
         }
       }
+
+      @if (isCropQuestion() && selectedOption() === 'other') {
+        <label class="block text-sm font-semibold text-[#17251B]">
+          {{ q.id === 'previous_crop' ? 'Previous crop name' : 'Crop name' }}
+          <input required maxlength="80" [placeholder]="q.id === 'previous_crop' ? 'e.g. Groundnut' : 'e.g. Sugarcane'"
+            class="mt-2 block min-h-11 w-full rounded-xl border border-[#E2E8E0] px-3 focus:border-[#166534]"
+            [ngModel]="answer()?.value" (ngModelChange)="emitSimple($event)" />
+        </label>
+      }
     </div>
   `,
 })
@@ -333,9 +334,33 @@ export class QuestionRendererComponent {
   readonly filteredOptions = computed(() => {
     const q = this.searchFilter().trim().toLowerCase();
     return (this.question().options || []).filter(
-      (o) => !q || o.label.toLowerCase().includes(q)
+      (o) => !q || o.label.toLowerCase().includes(q) ||
+        (this.question().id === 'previous_crop' && o.value === 'other')
     );
   });
+
+  readonly isCropQuestion = computed(() => ['crop_type', 'previous_crop'].includes(this.question().id));
+  private readonly editingCrop = signal<string | null>(null);
+  readonly selectedOption = computed(() => {
+    const value = this.answer()?.value;
+    if (typeof value !== 'string') return null;
+    if (!this.isCropQuestion()) return value;
+    if (this.editingCrop() === this.question().id || !this.question().options?.some(option => option.value === value)) {
+      return 'other';
+    }
+    return value;
+  });
+
+  selectCrop(value: string): void {
+    if (this.selectedOption() === value) return;
+    const custom = value === 'other';
+    this.editingCrop.set(custom ? this.question().id : null);
+    const search = this.searchFilter().trim();
+    this.searchFilter.set('');
+    const name = this.filteredOptions().some(opt => opt.label.toLowerCase() === search.toLowerCase())
+      ? '' : search.slice(0, 80);
+    this.emitSimple(custom ? name : value, value === 'unknown');
+  }
 
   cropImage(cropId: string): string | null {
     return SUPPORTED_CROPS.find((c) => c.id === cropId)?.imagePath ?? null;

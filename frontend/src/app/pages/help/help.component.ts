@@ -130,7 +130,7 @@ export class HelpComponent {
       category: 'Privacy and Data Handling',
       question: 'How is my soil report data handled?',
       answer:
-        'In Phase 3, uploaded files and soil values stay in browser memory only and are cleared when you reset your analysis. Future AI extraction (Phase 4) will process uploaded reports through a secure backend Gemini API integration.',
+        'Gemini reads uploaded reports. After you confirm, SoilSync sends verified readings and farm details to Gemini for a field proposal. SoilSync stores the analysis temporarily for chat and PDF export. You can save it to your report history.',
     },
     {
       category: 'Common Errors',

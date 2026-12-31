@@ -1,9 +1,21 @@
+import { askAboutResult } from './services/result-chat.service.js';
 import { envConfig } from '../../config/index.js';
 import { checkMlServiceHealth } from '../../integrations/ml/ml.service.js';
 import { HTTP_STATUS, asyncHandler, sendSuccess } from '../../shared/index.js';
 import { getAgronomyCoverage, validateAgronomyContext } from '../agronomy/agronomy.service.js';
 import { storeTrustedAnalysisHandle } from '../reports/services/analysis-handle.service.js';
 import { generateUnifiedRecommendation } from './recommendation-orchestrator.js';
+
+export const resultChatController = asyncHandler(async (req, res) => {
+  const controller = new AbortController();
+  res.once('close', () => controller.abort());
+  const reply = await askAboutResult({
+    ...req.body,
+    ownerId: req.owner.ownerId,
+    signal: controller.signal,
+  });
+  return sendSuccess(res, reply);
+});
 
 export const generateRecommendationController = asyncHandler(async (req, res) => {
   const abortController = new AbortController();
@@ -16,16 +28,14 @@ export const generateRecommendationController = asyncHandler(async (req, res) =>
 
   try {
     const result = await generateUnifiedRecommendation(req.body.farmingContext, {
-      bagWeightKg: req.body.bagWeightKg ?? null,
       signal: abortController.signal,
-      requestId: res.locals.requestId,
     });
 
     let analysisId = null;
     if (req.owner?.ownerId) {
       const handle = await storeTrustedAnalysisHandle({
         ownerId: req.owner.ownerId,
-        recommendation: result,
+        recommendation: { ...result, chatContext: req.body.farmingContext },
       });
       analysisId = handle.analysisId;
     }
@@ -58,7 +68,8 @@ export const capabilitiesRecommendationController = asyncHandler(async (_req, re
     : { reachable: false, modelAvailable: false };
 
   return sendSuccess(res, {
-    agronomicCalculationAvailable: true,
+    agronomicCalculationAvailable: false,
+    recommendationProvider: 'gemini',
     mlServiceReachable: mlHealth.reachable,
     mlModelAvailable: mlHealth.modelAvailable,
     aiExplanationsConfigured: envConfig.enableAiExplanations && envConfig.hasGeminiKey,

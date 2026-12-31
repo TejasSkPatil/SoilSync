@@ -56,9 +56,6 @@ export function buildNormalizedFarmingContext({ soilReport = null, answers = [] 
   }
 
   const warnings = [];
-  if (map.get('crop_type')?.value === 'other') {
-    warnings.push('Selected crop is marked as "Other"; verified crop-specific recommendation support may be limited.');
-  }
   if (missingSoilKeys.length > 0) {
     warnings.push(`Missing core soil parameters: ${missingSoilKeys.join(', ')}.`);
   }

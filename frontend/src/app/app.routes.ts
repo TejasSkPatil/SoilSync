@@ -48,6 +48,9 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 're4sult', redirectTo: 'results', pathMatch: 'full',
+  },
+  {
     path: 'results',
     canActivate: [resultsGuard],
     loadComponent: () =>
