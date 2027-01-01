@@ -195,6 +195,20 @@ describe('Questionnaire API Endpoints & Gemini Personalization', () => {
       expect(validateSubmittedAnswers([{ questionId: 'crop_type', value }]).valid).toBe(false);
     });
 
+  it.each([
+    [{ value: 'unknown', isUnknown: true }, null],
+    [{ value: 'unknown' }, null],
+    [{ value: 3, unit: 'tonne/hectare' }, { value: 3, unit: 'tonne/hectare' }],
+  ])('passes expected yield %j through to recommendation validation', async (answer, expected) => {
+    const res = await request(app).post('/api/questionnaire/complete').send({
+      soilReport: { parameters: [{ key: 'ph', value: 6.8 }] },
+      answers: [...BASE_REQUIRED_ANSWERS, { questionId: 'expected_yield', ...answer }],
+    }).expect(200);
+    const { farmingContext } = res.body.data;
+    expect(farmingContext.crop.targetYield).toEqual(expected);
+    await request(app).post('/api/recommendations/validate').send({ farmingContext }).expect(200);
+  });
+
   it('POST /api/questionnaire/complete returns normalized FarmingContext with dataQuality', async () => {
     const res = await request(app)
       .post('/api/questionnaire/complete')

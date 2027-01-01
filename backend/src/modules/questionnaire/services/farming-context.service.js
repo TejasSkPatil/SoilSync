@@ -12,6 +12,7 @@ export function buildNormalizedFarmingContext({ soilReport = null, answers = [] 
   );
   const map = toAnswerMap(activeAnswers);
 
+  const targetYield = map.get('expected_yield');
   const areaAnswer = map.get('farm_area');
   const normalizedArea = convertArea(areaAnswer?.value, areaAnswer?.unit);
   const locationVal = map.get('farm_location')?.value || {};
@@ -75,12 +76,9 @@ export function buildNormalizedFarmingContext({ soilReport = null, answers = [] 
       variety: map.get('crop_variety')?.value ?? null,
       stage: map.get('crop_stage')?.value ?? null,
       sowingDate: map.get('sowing_date')?.value ?? null,
-      targetYield: map.get('expected_yield')?.value
-        ? {
-            value: map.get('expected_yield').value,
-            unit: map.get('expected_yield').unit ?? null,
-          }
-        : null,
+      targetYield: !targetYield || targetYield.isUnknown || targetYield.value === 'unknown'
+        ? null
+        : { value: targetYield.value, unit: targetYield.unit ?? null },
     },
     farm: {
       area: {

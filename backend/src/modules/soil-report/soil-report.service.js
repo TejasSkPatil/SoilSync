@@ -1,64 +1,40 @@
-import { extractSoilReportFromBuffer } from '../../integrations/gemini/gemini.service.js';
+import { envConfig } from '../../config/index.js';
+import { resolveExtractionProvider } from './extraction/extraction-provider.js';
+import { runExtraction } from './extraction/extraction-orchestrator.js';
 import { ERROR_CODES, HTTP_STATUS } from '../../shared/index.js';
 import {
-  EXTRACTION_STATUS,
   VERIFICATION_STATUS,
   normalizeUnit,
+  isUnitCompatible,
   resolveSoilParameterDefinition,
 } from './soil-report.constants.js';
-import { mapGeminiExtractionToResponse } from './soil-report.mapper.js';
-import { geminiRawExtractionSchema } from './soil-report.schema.js';
 import {
   SoilReportValidationError,
   validateMeasurementValue,
   validateUploadedReportFile,
 } from './soil-report.validation.js';
 
-export async function extractSoilReport({ file, consent, signal }) {
+export function getExtractionProviderInfo() {
+  const { name, displayName } = resolveExtractionProvider(envConfig.soilExtractionProvider);
+  return { name, displayName };
+}
+
+export async function extractSoilReport({ file, consent, consentProvider, signal }) {
   const hasConsent = consent === true || consent === 'true';
-  if (!hasConsent) {
+  // Older uploads consented specifically to the original provider.
+  const expectedProvider = consentProvider === undefined ? 'gemini' : consentProvider;
+  if (!hasConsent || expectedProvider !== envConfig.soilExtractionProvider) {
     throw new SoilReportValidationError({
       code: ERROR_CODES.CONSENT_REQUIRED,
-      message: 'Please confirm permission to process your soil report with Google Gemini.',
+      message:
+        'Please confirm permission to process your soil report with the configured extraction provider.',
       statusCode: HTTP_STATUS.BAD_REQUEST,
     });
   }
 
   const fileInfo = await validateUploadedReportFile(file);
 
-  const { rawResult, meta } = await extractSoilReportFromBuffer({
-    buffer: file.buffer,
-    mimeType: fileInfo.mimeType,
-    signal,
-  });
-
-  const parsed = geminiRawExtractionSchema.safeParse(rawResult);
-  if (!parsed.success) {
-    throw new SoilReportValidationError({
-      code: ERROR_CODES.INVALID_EXTRACTION_RESPONSE,
-      message: "We couldn't read some measurements. You can upload a clearer report or enter the values manually.",
-      statusCode: HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    });
-  }
-
-  const mapped = mapGeminiExtractionToResponse(parsed.data);
-
-  if (mapped.extractionStatus === EXTRACTION_STATUS.UNSUPPORTED) {
-    throw new SoilReportValidationError({
-      code: ERROR_CODES.UNSUPPORTED_DOCUMENT,
-      message: 'This document does not appear to be a soil testing report.',
-      statusCode: HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    });
-  }
-
-  return {
-    extraction: mapped,
-    meta: {
-      ...meta,
-      fileMimeType: fileInfo.mimeType,
-      pageCount: fileInfo.pageCount,
-    },
-  };
+  return runExtraction({ document: { ...fileInfo, buffer: file.buffer }, signal });
 }
 
 export function validateReviewedSoilParameters(parameters) {
@@ -68,37 +44,48 @@ export function validateReviewedSoilParameters(parameters) {
 
   const validatedParameters = parameters.map((param) => {
     const def = resolveSoilParameterDefinition(param.key, param.key);
-    const { unit, isKnown } = normalizeUnit(param.unit);
+    const unitInfo = normalizeUnit(param.unit);
+    const { unit } = unitInfo;
     const hasVal = param.value !== null && param.value !== undefined && param.value !== '';
 
     if (hasVal) {
       hasAnyValue = true;
     }
 
-    const check = validateMeasurementValue(param.key, param.value, param.unit);
+    const check = validateMeasurementValue(param.key, param.value, param.unit, def, unitInfo);
     allErrors.push(...check.errors);
     allWarnings.push(...check.warnings);
 
+    const value =
+      hasVal && def?.isNumeric && check.valid ? Number(param.value) : hasVal ? param.value : null;
+    const corrected =
+      param.originalValue !== undefined &&
+      (value !== param.originalValue || unit !== normalizeUnit(param.originalUnit).unit);
     let verificationStatus = VERIFICATION_STATUS.MISSING;
     if (hasVal) {
       if (!check.valid) {
         verificationStatus = VERIFICATION_STATUS.INVALID;
-      } else if (param.unit && !isKnown) {
+      } else if (!isUnitCompatible(def, unit)) {
         verificationStatus = VERIFICATION_STATUS.AMBIGUOUS;
-      } else if (
-        param.originalValue !== undefined &&
-        (param.value !== param.originalValue || param.unit !== param.originalUnit)
-      ) {
+      } else if (corrected) {
         verificationStatus = VERIFICATION_STATUS.CORRECTED;
       } else {
-        verificationStatus = VERIFICATION_STATUS.VERIFIED;
+        // Legacy clients use verified for a successful value check. An ID
+        // supplied by the browser cannot authenticate an extracted reading.
+        verificationStatus =
+          param.readingId || param.sampleId || param.evidenceIds
+            ? VERIFICATION_STATUS.UNVERIFIED
+            : VERIFICATION_STATUS.VERIFIED;
       }
     }
 
     return {
+      ...param,
+      provenanceTrusted: false,
+      corrected,
       key: def ? def.key : param.key,
-      value: hasVal && def?.isNumeric ? Number(param.value) : param.value ?? null,
-      unit: unit ?? param.unit ?? null,
+      value,
+      unit,
       verificationStatus,
       warnings: check.warnings,
       errors: check.errors,

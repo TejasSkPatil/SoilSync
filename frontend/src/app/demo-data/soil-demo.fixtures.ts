@@ -163,7 +163,7 @@ export const DEMO_ANALYSIS_RESULT: AnalysisResult = {
     'SAMPLE EXPLANATION (DEMO MODE): Your illustrative soil sample shows neutral pH (6.8) and adequate potassium (210 kg/ha), while available nitrogen (195 kg/ha) is low. Splitting urea across sowing, crown root initiation, and tillering stages helps wheat absorb nitrogen efficiently while DAP and MOP provide balanced phosphorus and potassium at sowing.',
   sourcesAndLimitations: {
     guidelineSource: 'Demonstration Fixture (ICAR / State Agricultural University reference format)',
-    modelVersion: 'Demo Mode (ML & Gemini integration scheduled for Phase 4+)',
+    modelVersion: 'Demo mode',
     supportedCoverage: 'Illustrative Wheat (Rabi) sample for Maharashtra',
     missingInformation: ['Live backend calculation not invoked in Demo Mode'],
     validationStatus: 'Sample Demonstration Only — Not Personalized Advice',

@@ -22,7 +22,7 @@ export class QuestionnaireService {
         success: false,
         error: {
           code: 'NOT_IMPLEMENTED',
-          message: 'Dynamic Gemini-generated questions (/api/questions) are scheduled for Phase 5.',
+          message: 'Personalized questions are unavailable in demo mode.',
         },
       })
     );

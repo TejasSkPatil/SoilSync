@@ -4,6 +4,7 @@ import {
   getHealth,
   getLiveHealth,
   getMlHealth,
+  getOcrHealth,
   getReadyHealth,
 } from './health.controller.js';
 
@@ -14,5 +15,6 @@ router.get('/live', getLiveHealth);
 router.get('/ready', getReadyHealth);
 router.get('/database', getDatabaseHealth);
 router.get('/ml', getMlHealth);
+router.get('/ocr', getOcrHealth);
 
 export default router;

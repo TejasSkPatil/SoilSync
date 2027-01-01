@@ -10,3 +10,5 @@ export * from './confirmation-dialog/confirmation-dialog.component';
 export * from './empty-state/empty-state.component';
 export * from './chart-container/chart-container.component';
 export * from './soil-parameter-field/soil-parameter-field.component';
+export * from './document-viewer/document-viewer.component';
+export * from './source-highlight/source-highlight.component';

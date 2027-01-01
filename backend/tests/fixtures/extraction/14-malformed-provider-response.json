@@ -1,0 +1,4 @@
+{
+  "provider": { "documentType": "soil_test_report", "samples": "invalid" },
+  "expected": { "code": "INVALID_EXTRACTION_RESPONSE" }
+}

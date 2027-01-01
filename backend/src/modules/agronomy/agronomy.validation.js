@@ -14,7 +14,7 @@ const applied = z.union([z.boolean(), z.literal('unknown')]).nullish();
 const reading = z.object({
   key: z.string().trim().min(1).max(60),
   value: z.union([z.number().finite(), z.string().trim().max(80)]).nullish(),
-  unit: text, basis: text, qualifier: text, laboratoryStatus: text, verificationStatus: text,
+  unit: text, basis: text, fraction: text, qualifier: text, laboratoryStatus: text, verificationStatus: text,
 });
 const parameter = z.preprocess(input => {
   if (!input?.measurement || typeof input.measurement !== 'object') return input;

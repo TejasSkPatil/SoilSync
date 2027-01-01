@@ -11,7 +11,7 @@
 | Recommendation engine | Ready | Unified orchestration, conflict resolution, and fallbacks verified. | Depends on agronomist sign-off for actionable field release. |
 | Report management | Ready | Owner-scoped CRUD, search, filter, sort, pagination, favorites, comparison verified against `mongod`. | Cross-device access requires future user accounts. |
 | PDF generation | Ready | `pdfkit` A4 PDFs generated, validated (`%PDF-`), and visually inspected via `pdftoppm`. | None. |
-| Security & Privacy | Ready with limitations | HTTP-only `soilsync_sid`, SHA-256 session hashing, CSRF check, upload magic-byte checks, 0 frontend audit issues. | `backend` `npm audit` shows 6 advisories in `vitest`/`mongoose`/`zod` requiring major bumps in Phase 10 review. |
+| Security & Privacy | Ready with limitations | HTTP-only `soilsync_sid`, SHA-256 session hashing, CSRF check, upload magic-byte checks, 0 frontend audit issues. | The [backend upgrade review](../security/security-overview.md) cleared the six reported advisories. |
 | Accessibility & Mobile | Ready with limitations | Skip link, Escape-key dialogs, ARIA labels, 0 overflow at `375x812` and `1280x800`. | Full screen-reader & Lighthouse CI audit recommended in Phase 10. |
 | CI & Documentation | Ready | `.github/workflows/ci.yml` updated with `mongo:7`, `typecheck`, `build`, `test`, `pdf:sample`. | None. |
 

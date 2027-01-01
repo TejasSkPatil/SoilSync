@@ -26,7 +26,7 @@ import { SectionHeaderComponent } from '../../shared';
         <article class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
           <h2 class="font-display text-xl font-bold text-[#166534]">How SoilSync Works</h2>
           <p class="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
-            Gemini reads your uploaded report. After you verify the readings and confirm your farm details, Gemini proposes fertilizers for your crop and answers follow-up questions.
+            SoilSync reads your uploaded report. After you verify the readings and confirm your farm details, SoilSync proposes fertilizers for your crop and answers follow-up questions.
           </p>
         </article>
 

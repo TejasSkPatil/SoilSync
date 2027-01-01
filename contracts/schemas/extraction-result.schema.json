@@ -5,21 +5,49 @@
   "type": "object",
   "required": ["documentType", "extractionStatus", "reportMetadata", "samples"],
   "properties": {
-    "documentType": { "type": "string" },
-    "language": { "type": ["string", "null"] },
+    "documentType": {
+      "type": "string"
+    },
+    "language": {
+      "type": ["string", "null"]
+    },
     "extractionStatus": {
       "type": "string",
-      "enum": ["pending", "processing", "extracted", "partial", "needs_review", "unsupported", "failed"]
+      "enum": [
+        "pending",
+        "processing",
+        "extracted",
+        "partial",
+        "needs_review",
+        "unsupported",
+        "failed"
+      ]
     },
     "reportMetadata": {
       "type": "object",
       "properties": {
-        "sampleDate": { "type": ["string", "null"] },
-        "reportDate": { "type": ["string", "null"] },
-        "laboratoryName": { "type": ["string", "null"] },
-        "testingMethod": { "type": ["string", "null"] },
-        "samplingDepth": { "type": ["string", "null"] },
-        "cropMentioned": { "type": ["string", "null"] }
+        "sampleDate": {
+          "type": ["string", "null"]
+        },
+        "reportDate": {
+          "type": ["string", "null"]
+        },
+        "laboratoryName": {
+          "type": ["string", "null"]
+        },
+        "testingMethod": {
+          "type": ["string", "null"]
+        },
+        "samplingDepth": {
+          "type": ["string", "null"]
+        },
+        "cropMentioned": {
+          "type": ["string", "null"]
+        },
+        "reportNumber": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        }
       }
     },
     "samples": {
@@ -28,14 +56,136 @@
         "type": "object",
         "required": ["sampleIndex", "parameters", "missingParameters", "warnings"],
         "properties": {
-          "sampleIndex": { "type": "integer", "minimum": 1 },
-          "sampleLabel": { "type": ["string", "null"] },
+          "sampleIndex": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sampleLabel": {
+            "type": ["string", "null"]
+          },
           "parameters": {
             "type": "array",
-            "items": { "$ref": "./soil-parameter.schema.json" }
+            "items": {
+              "$ref": "./soil-parameter.schema.json"
+            }
           },
-          "missingParameters": { "type": "array", "items": { "type": "string" } },
-          "warnings": { "type": "array", "items": { "type": "string" } }
+          "missingParameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sampleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "additionalParameters": {
+            "type": "array",
+            "items": {
+              "$ref": "./soil-parameter.schema.json"
+            },
+            "maxItems": 200
+          }
+        }
+      }
+    },
+    "schemaVersion": {
+      "const": "2.0"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": ["string", "null"],
+        "maxLength": 256
+      },
+      "maxItems": 20
+    },
+    "processing": {
+      "type": "object",
+      "required": ["provider", "durationMs", "pageCount", "fileMimeType"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pageCount": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "fileMimeType": {
+          "enum": ["application/pdf", "image/jpeg", "image/png"]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "promptVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "schemaVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    }
+  },
+  "if": {
+    "required": ["schemaVersion"]
+  },
+  "then": {
+    "required": ["warnings", "processing"],
+    "properties": {
+      "samples": {
+        "maxItems": 100,
+        "items": {
+          "required": ["sampleId", "additionalParameters"],
+          "properties": {
+            "parameters": {
+              "type": "array",
+              "items": {
+                "required": [
+                  "readingId",
+                  "sampleId",
+                  "measurement",
+                  "confidence",
+                  "mappingConfidence",
+                  "evidence"
+                ]
+              },
+              "maxItems": 200
+            },
+            "additionalParameters": {
+              "type": "array",
+              "items": {
+                "required": [
+                  "readingId",
+                  "sampleId",
+                  "measurement",
+                  "confidence",
+                  "mappingConfidence",
+                  "evidence"
+                ]
+              },
+              "maxItems": 200
+            }
+          }
         }
       }
     }

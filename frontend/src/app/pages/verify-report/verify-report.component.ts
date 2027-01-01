@@ -1,17 +1,24 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { SoilParameter, SoilUnit } from '../../models';
+import { AdditionalParameterItem, SoilParameter } from '../../models';
 import { SoilReportService, ToastService } from '../../services';
 import { AnalysisStateService } from '../../state/analysis-state.service';
 import {
   DemoBannerComponent,
+  DocumentViewerComponent,
   IconComponent,
   ProgressStepperComponent,
-  SoilParameterFieldComponent,
 } from '../../shared';
-
-type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
+import { HighlightRegion } from '../../features/soil-report/models/document-viewer.model';
+import { EvidenceSelectionService } from '../../features/soil-report/services/evidence-selection.service';
+import {
+  VerificationFilterTab,
+  VerificationSummaryComponent,
+} from '../../features/soil-report/components/verification-summary/verification-summary.component';
+import { SampleSelectorComponent } from '../../features/soil-report/components/sample-selector/sample-selector.component';
+import { ParameterGroupComponent } from '../../features/soil-report/components/parameter-group/parameter-group.component';
+import { AdditionalParametersComponent } from '../../features/soil-report/components/additional-parameters/additional-parameters.component';
 
 @Component({
   selector: 'app-verify-report',
@@ -21,8 +28,12 @@ type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
     RouterLink,
     ProgressStepperComponent,
     DemoBannerComponent,
-    SoilParameterFieldComponent,
+    DocumentViewerComponent,
     IconComponent,
+    VerificationSummaryComponent,
+    SampleSelectorComponent,
+    ParameterGroupComponent,
+    AdditionalParametersComponent,
   ],
   template: `
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -38,63 +49,31 @@ type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
         <!-- Uploaded Report Preview (Left on Desktop, Collapsible on Mobile) -->
         @if (analysisState.selectedFile(); as file) {
           <aside class="lg:col-span-5">
-            <div class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm lg:sticky lg:top-24">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="font-display text-base font-bold text-[#17251B]">
-                  Original Report Preview
-                </h2>
+            <div class="lg:sticky lg:top-24">
+              <div class="mb-2 flex items-center justify-end lg:hidden">
                 <button
                   type="button"
                   (click)="previewCollapsed.set(!previewCollapsed())"
-                  class="text-xs font-semibold text-[#166534] lg:hidden"
+                  class="min-h-[36px] rounded-lg border border-[#E2E8E0] bg-white px-3 text-xs font-semibold text-[#166534]"
                 >
-                  {{ previewCollapsed() ? 'Show' : 'Hide' }}
+                  {{ previewCollapsed() ? 'Show Original Report' : 'Hide Original Report' }}
                 </button>
               </div>
-              <p class="mt-1 truncate text-xs text-[#64748B]">{{ file.name }}</p>
-
               @if (!previewCollapsed()) {
-                @if (isImageFile(file) && analysisState.filePreviewUrl()) {
-                  <div class="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      (click)="zoomOut()"
-                      class="rounded-lg border border-[#E2E8E0] px-2.5 py-1 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
-                    >
-                      Zoom -
-                    </button>
-                    <button
-                      type="button"
-                      (click)="zoomIn()"
-                      class="rounded-lg border border-[#E2E8E0] px-2.5 py-1 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
-                    >
-                      Zoom +
-                    </button>
-                    <button
-                      type="button"
-                      (click)="rotatePreview()"
-                      class="rounded-lg border border-[#E2E8E0] px-2.5 py-1 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
-                    >
-                      Rotate 90&deg;
-                    </button>
-                  </div>
-                  <div class="mt-3 overflow-auto rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-2 max-h-[28rem]">
-                    <img
-                      [src]="analysisState.filePreviewUrl()"
-                      [alt]="'Uploaded soil report ' + file.name"
-                      class="mx-auto transition-transform duration-200"
-                      [style.transform]="'scale(' + zoomScale() + ') rotate(' + rotationDeg() + 'deg)'"
-                    />
-                  </div>
-                } @else {
-                  <div class="mt-4 flex flex-col items-center justify-center rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-8 text-center">
-                    <app-icon name="file-text" sizeClass="h-10 w-10 text-[#166534]" />
-                    <p class="mt-2 text-sm font-semibold text-[#17251B]">{{ file.name }}</p>
-                    <p class="mt-1 text-xs text-[#64748B]">
-                      PDF document uploaded. Review all extracted values and units on the right against your PDF.
-                    </p>
-                  </div>
-                }
+                <app-document-viewer
+                  [file]="file"
+                  [previewUrl]="analysisState.filePreviewUrl()"
+                  [pageNumber]="viewerPage()"
+                  [zoom]="zoomScale()"
+                  [rotation]="rotationDeg()"
+                  [highlights]="evidenceSelection.highlightRegions()"
+                  [activeEvidenceId]="evidenceSelection.selection().evidenceId"
+                  [activeReadingId]="evidenceSelection.selection().readingId"
+                  (pageChanged)="viewerPage.set($event); evidenceSelection.setPage($event)"
+                  (zoomChanged)="zoomScale.set($event)"
+                  (rotationChanged)="rotationDeg.set($event)"
+                  (regionSelected)="onDocumentRegionSelected($event)"
+                />
               }
             </div>
           </aside>
@@ -110,67 +89,23 @@ type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
               Review each reading and measurement unit carefully. You can edit any value or restore the original extracted value.
             </p>
 
-            <!-- Extraction Summary -->
-            <div class="mt-5 grid grid-cols-3 gap-3 rounded-2xl border border-[#E2E8E0] bg-[#F8FAF5] p-4 text-center">
-              <div>
-                <p class="font-display text-xl font-bold text-[#166534]">{{ detectedCount() }}</p>
-                <p class="text-xs text-[#64748B]">Parameters Detected</p>
-              </div>
-              <div>
-                <p class="font-display text-xl font-bold text-[#D97706]">{{ needsReviewCount() }}</p>
-                <p class="text-xs text-[#64748B]">Need Review</p>
-              </div>
-              <div>
-                <p class="font-display text-xl font-bold text-[#64748B]">{{ missingCount() }}</p>
-                <p class="text-xs text-[#64748B]">Missing</p>
-              </div>
-            </div>
+            <!-- Extraction Summary & Filter Tabs -->
+            <app-verification-summary
+              [totalCount]="editableParams().length"
+              [extractedCount]="extractedCount()"
+              [missingCount]="missingCount()"
+              [needsReviewCount]="needsReviewCount()"
+              [modifiedCount]="modifiedCount()"
+              [activeFilter]="activeFilter()"
+              (filterChanged)="activeFilter.set($event)"
+            />
 
             <!-- Multiple Sample Selector -->
-            @if (analysisState.availableSamples().length > 1) {
-              <div class="mt-5 rounded-xl border border-[#D97706]/30 bg-amber-50/70 p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-[#92400E]">
-                  Multiple Soil Samples Detected ({{ analysisState.availableSamples().length }})
-                </p>
-                <p class="mt-0.5 text-xs text-[#17251B]">
-                  Your report contains multiple soil samples. Select the sample you want to analyze:
-                </p>
-                <div class="mt-3 flex flex-wrap gap-2">
-                  @for (sample of analysisState.availableSamples(); track sample.sampleIndex) {
-                    <button
-                      type="button"
-                      (click)="selectSample(sample.sampleIndex)"
-                      class="min-h-[40px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                      [class]="
-                        analysisState.selectedSampleIndex() === sample.sampleIndex
-                          ? 'border-[#166534] bg-[#166534] text-white'
-                          : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]'
-                      "
-                    >
-                      {{ sample.sampleLabel || ('Sample ' + sample.sampleIndex) }}
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-
-            <!-- Filter Tabs -->
-            <div class="mt-5 flex flex-wrap gap-2">
-              @for (tab of filterTabs; track tab.id) {
-                <button
-                  type="button"
-                  (click)="activeFilter.set(tab.id)"
-                  class="min-h-[38px] rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                  [class]="
-                    activeFilter() === tab.id
-                      ? 'bg-[#166534] text-white'
-                      : 'border border-[#E2E8E0] bg-white text-[#64748B] hover:bg-[#F0FDF4]'
-                  "
-                >
-                  {{ tab.label }}
-                </button>
-              }
-            </div>
+            <app-sample-selector
+              [samples]="analysisState.availableSamples()"
+              [selectedSampleIndex]="analysisState.selectedSampleIndex()"
+              (sampleSelected)="selectSample($event)"
+            />
 
             @if (validationError()) {
               <div
@@ -182,19 +117,71 @@ type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
               </div>
             }
 
-            <!-- Reusable Soil Parameter Fields -->
-            <div class="mt-5 space-y-3">
-              @for (param of filteredParams(); track param.key) {
-                <app-soil-parameter-field
-                  [parameter]="param"
-                  [showRestore]="hasChangedFromOriginal(param)"
-                  [validationError]="getFieldValidationError(param)"
-                  (valueChanged)="onValueChange(param.key, $event)"
-                  (unitChanged)="onUnitChange(param.key, $event)"
-                  (restoreRequested)="restoreOriginal(param.key)"
-                />
-              }
-            </div>
+            <!-- Categorized Registry-Driven Parameter Groups -->
+            <app-parameter-group
+              title="Soil Properties"
+              [parameters]="propertyParams()"
+              [changedKeys]="changedKeys()"
+              [errorsByKey]="errorsByKey()"
+              [activeReadingId]="evidenceSelection.selection().readingId"
+              [evidenceReadingIds]="evidenceReadingIds()"
+              (valueChanged)="onValueChange($event.key, $event.value)"
+              (unitChanged)="onUnitChange($event.key, $event.unit)"
+              (restoreRequested)="restoreOriginal($event)"
+              (clearRequested)="clearField($event)"
+              (viewSourceRequested)="onViewSource($event)"
+              (fieldFocused)="onFieldFocused($event)"
+            />
+            <app-parameter-group
+              title="Primary Nutrients"
+              [parameters]="primaryParams()"
+              [changedKeys]="changedKeys()"
+              [errorsByKey]="errorsByKey()"
+              [activeReadingId]="evidenceSelection.selection().readingId"
+              [evidenceReadingIds]="evidenceReadingIds()"
+              (valueChanged)="onValueChange($event.key, $event.value)"
+              (unitChanged)="onUnitChange($event.key, $event.unit)"
+              (restoreRequested)="restoreOriginal($event)"
+              (clearRequested)="clearField($event)"
+              (viewSourceRequested)="onViewSource($event)"
+              (fieldFocused)="onFieldFocused($event)"
+            />
+            <app-parameter-group
+              title="Secondary Nutrients"
+              [parameters]="secondaryParams()"
+              [changedKeys]="changedKeys()"
+              [errorsByKey]="errorsByKey()"
+              [activeReadingId]="evidenceSelection.selection().readingId"
+              [evidenceReadingIds]="evidenceReadingIds()"
+              (valueChanged)="onValueChange($event.key, $event.value)"
+              (unitChanged)="onUnitChange($event.key, $event.unit)"
+              (restoreRequested)="restoreOriginal($event)"
+              (clearRequested)="clearField($event)"
+              (viewSourceRequested)="onViewSource($event)"
+              (fieldFocused)="onFieldFocused($event)"
+            />
+            <app-parameter-group
+              title="Micronutrients"
+              [parameters]="micronutrientParams()"
+              [changedKeys]="changedKeys()"
+              [errorsByKey]="errorsByKey()"
+              [activeReadingId]="evidenceSelection.selection().readingId"
+              [evidenceReadingIds]="evidenceReadingIds()"
+              (valueChanged)="onValueChange($event.key, $event.value)"
+              (unitChanged)="onUnitChange($event.key, $event.unit)"
+              (restoreRequested)="restoreOriginal($event)"
+              (clearRequested)="clearField($event)"
+              (viewSourceRequested)="onViewSource($event)"
+              (fieldFocused)="onFieldFocused($event)"
+            />
+
+            <!-- Additional / Unrecognized Laboratory Parameters -->
+            <app-additional-parameters
+              [items]="additionalParams()"
+              (addManual)="addAdditionalParameter($event)"
+              (removeManual)="removeAdditionalParameter($event)"
+              (toggleExclude)="toggleExcludeAdditionalParameter($event)"
+            />
 
             <!-- Confirmation Checkbox -->
             <div class="mt-6 rounded-xl border border-[#E2E8E0] bg-[#F0FDF4] p-4">
@@ -246,54 +233,99 @@ type ParamFilter = 'all' | 'needs_review' | 'missing' | 'verified';
 })
 export class VerifyReportComponent implements OnInit {
   readonly analysisState = inject(AnalysisStateService);
+  readonly evidenceSelection = inject(EvidenceSelectionService);
   private readonly soilReportService = inject(SoilReportService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   readonly editableParams = signal<SoilParameter[]>([]);
+  readonly additionalParams = signal<AdditionalParameterItem[]>([]);
   readonly confirmedCheckbox = signal(false);
   readonly previewCollapsed = signal(false);
   readonly validationError = signal<string | null>(null);
   readonly validating = signal(false);
-  readonly activeFilter = signal<ParamFilter>('all');
+  readonly activeFilter = signal<VerificationFilterTab>('all');
+  readonly viewerPage = signal(1);
   readonly zoomScale = signal(1);
   readonly rotationDeg = signal(0);
 
-  readonly filterTabs: readonly { id: ParamFilter; label: string }[] = [
-    { id: 'all', label: 'All Parameters' },
-    { id: 'needs_review', label: 'Needs Review' },
-    { id: 'missing', label: 'Missing' },
-    { id: 'verified', label: 'Verified' },
-  ];
+  readonly evidenceReadingIds = computed(() => new Set(this.evidenceSelection.regionsByReadingId().keys()));
 
-  readonly detectedCount = computed(
-    () => this.editableParams().filter((p) => p.measurement.value !== null).length
+  readonly extractedCount = computed(
+    () => this.editableParams().filter((p) => p.measurement.value !== null).length,
   );
   readonly needsReviewCount = computed(
     () =>
       this.editableParams().filter((p) =>
-        ['needs_review', 'ambiguous', 'unreadable', 'invalid', 'unverified', 'extracted'].includes(p.status)
-      ).length
+        ['needs_review', 'ambiguous', 'unreadable', 'invalid', 'unverified', 'extracted'].includes(
+          p.status,
+        ),
+      ).length,
   );
   readonly missingCount = computed(
-    () => this.editableParams().filter((p) => p.measurement.value === null).length
+    () => this.editableParams().filter((p) => p.measurement.value === null).length,
+  );
+  readonly modifiedCount = computed(
+    () =>
+      this.editableParams().filter((p) => ['corrected', 'entered_manually'].includes(p.status))
+        .length,
   );
 
   readonly filteredParams = computed(() => {
     const filter = this.activeFilter();
     const list = this.editableParams();
     switch (filter) {
+      case 'extracted':
+        return list.filter((p) => p.measurement.value !== null && p.status !== 'entered_manually');
       case 'needs_review':
         return list.filter((p) =>
-          ['needs_review', 'ambiguous', 'unreadable', 'invalid', 'unverified', 'extracted'].includes(p.status)
+          [
+            'needs_review',
+            'ambiguous',
+            'unreadable',
+            'invalid',
+            'unverified',
+            'extracted',
+          ].includes(p.status),
         );
       case 'missing':
         return list.filter((p) => p.measurement.value === null);
-      case 'verified':
-        return list.filter((p) => ['verified', 'corrected', 'entered_manually'].includes(p.status));
+      case 'modified':
+        return list.filter((p) => ['corrected', 'entered_manually'].includes(p.status));
       default:
         return list;
     }
+  });
+
+  readonly propertyParams = computed(() =>
+    this.filteredParams().filter((p) => p.category === 'property'),
+  );
+  readonly primaryParams = computed(() =>
+    this.filteredParams().filter((p) => p.category === 'primary'),
+  );
+  readonly secondaryParams = computed(() =>
+    this.filteredParams().filter((p) => p.category === 'secondary'),
+  );
+  readonly micronutrientParams = computed(() =>
+    this.filteredParams().filter(
+      (p) => p.category === 'micronutrient' || p.category === 'secondary_micro',
+    ),
+  );
+
+  readonly changedKeys = computed(() => {
+    const set = new Set<string>();
+    for (const p of this.editableParams()) {
+      if (this.hasChangedFromOriginal(p)) set.add(p.key);
+    }
+    return set;
+  });
+
+  readonly errorsByKey = computed(() => {
+    const map = new Map<string, string | null>();
+    for (const p of this.editableParams()) {
+      map.set(p.key, this.getFieldValidationError(p));
+    }
+    return map;
   });
 
   ngOnInit(): void {
@@ -307,13 +339,88 @@ export class VerifyReportComponent implements OnInit {
       warnings: p.warnings ? [...p.warnings] : [],
     }));
     this.editableParams.set(cloned);
+    this.additionalParams.set(this.analysisState.additionalParameters().map((a) => ({ ...a })));
     this.confirmedCheckbox.set(this.analysisState.verifiedByUser());
+    const sampleId =
+      this.analysisState.availableSamples().find(
+        (s) => s.sampleIndex === this.analysisState.selectedSampleIndex(),
+      )?.sampleId ?? `sample-${this.analysisState.selectedSampleIndex()}`;
+    this.evidenceSelection.indexParameters(cloned, sampleId);
+  }
+
+  onFieldFocused(readingId: string): void {
+    const region = this.evidenceSelection.selectFromField(readingId, 'field');
+    if (region && region.pageNumber !== this.viewerPage()) {
+      this.viewerPage.set(region.pageNumber);
+    }
+  }
+
+  onViewSource(readingId: string): void {
+    const region = this.evidenceSelection.selectFromField(readingId, 'field');
+    if (region) {
+      this.previewCollapsed.set(false);
+      this.viewerPage.set(region.pageNumber);
+    }
+  }
+
+  onDocumentRegionSelected(region: HighlightRegion): void {
+    const selected = this.evidenceSelection.selectFromDocument(region.evidenceId);
+    if (!selected) return;
+    if (this.activeFilter() !== 'all') {
+      this.activeFilter.set('all');
+    }
+    if (typeof document !== 'undefined') {
+      setTimeout(() => {
+        const input = document.querySelector<HTMLInputElement>(
+          `[data-param-key="${selected.parameterKey}"] input`,
+        );
+        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input?.focus();
+      }, 0);
+    }
   }
 
   selectSample(sampleIndex: number): void {
+    this.analysisState.saveSampleDraft(
+      this.analysisState.selectedSampleIndex(),
+      this.editableParams(),
+      this.additionalParams(),
+    );
     this.analysisState.applySampleToParameters(sampleIndex);
     this.syncFromState();
     this.toast.show(`Switched to Sample ${sampleIndex}.`, 'info');
+  }
+
+  clearField(key: string): void {
+    this.edit(key, { value: null });
+  }
+
+  addAdditionalParameter(item: {
+    originalLabel: string;
+    value: string | null;
+    unit: string | null;
+  }): void {
+    this.additionalParams.update((list) => [
+      ...list,
+      {
+        id: `manual-extra-${Date.now()}-${list.length + 1}`,
+        originalLabel: item.originalLabel,
+        value: item.value,
+        unit: item.unit,
+        source: 'manual',
+        excluded: false,
+      },
+    ]);
+  }
+
+  removeAdditionalParameter(id: string): void {
+    this.additionalParams.update((list) => list.filter((item) => item.id !== id));
+  }
+
+  toggleExcludeAdditionalParameter(id: string): void {
+    this.additionalParams.update((list) =>
+      list.map((item) => (item.id === id ? { ...item, excluded: !item.excluded } : item)),
+    );
   }
 
   zoomIn(): void {
@@ -328,65 +435,66 @@ export class VerifyReportComponent implements OnInit {
     this.rotationDeg.update((deg) => (deg + 90) % 360);
   }
 
-  onValueChange(key: string, rawValue: number | string | null): void {
+  private readonly fieldsByKey = computed(
+    () => new Map(this.analysisState.soilParameters().map((field) => [field.key, field])),
+  );
+
+  private original(param: SoilParameter): SoilParameter {
+    const map = this.analysisState.originalReadings();
+    const row = (param.readingId && map.get(param.readingId)) || map.get(param.key);
+    if (row?.measurement) {
+      return {
+        ...param,
+        measurement: { ...row.measurement },
+        status: row.verificationStatus,
+        warnings: [...(row.warnings ?? [])],
+      };
+    }
+    if (row) {
+      const value = row.value === null || row.value === undefined ? null : Number(row.value);
+      return {
+        ...param,
+        measurement: {
+          value: Number.isFinite(value) ? value : null,
+          unit: row.unit ?? null,
+          originalValue: Number.isFinite(value) ? value : null,
+          originalUnit: row.originalUnit === undefined ? (row.unit ?? null) : row.originalUnit,
+        },
+        status: row.verificationStatus,
+        warnings: [...(row.warnings ?? [])],
+      };
+    }
+    return this.fieldsByKey().get(param.key) ?? param;
+  }
+
+  private edit(key: string, change: Partial<SoilParameter['measurement']>): void {
     this.editableParams.update((list) =>
       list.map((item) => {
         if (item.key !== key) return item;
-        const hasVal = rawValue !== null && rawValue !== undefined && rawValue !== '';
-        const val = hasVal ? Number(rawValue) : null;
-        const changedFromOriginal =
-          item.measurement.originalValue !== null &&
-          item.measurement.originalValue !== undefined &&
-          val !== item.measurement.originalValue;
-
-        return {
-          ...item,
-          measurement: { ...item.measurement, value: val },
-          source: changedFromOriginal ? 'user_corrected' : item.source,
-          status: !hasVal ? 'missing' : changedFromOriginal ? 'corrected' : 'verified',
-          warnings: [],
-        };
-      })
+        const next = { ...item, measurement: { ...item.measurement, ...change } };
+        if (!this.hasChangedFromOriginal(next)) return this.original(item);
+        return { ...next, status: next.measurement.value === null ? 'missing' : 'corrected' };
+      }),
     );
   }
 
-  onUnitChange(key: string, unit: string): void {
-    this.editableParams.update((list) =>
-      list.map((item) =>
-        item.key === key
-          ? {
-              ...item,
-              measurement: { ...item.measurement, unit: unit as SoilUnit },
-              status: item.measurement.value !== null ? 'corrected' : 'missing',
-            }
-          : item
-      )
-    );
+  onValueChange(key: string, rawValue: number | string | null): void {
+    this.edit(key, { value: rawValue === null || rawValue === '' ? null : Number(rawValue) });
+  }
+
+  onUnitChange(key: string, unit: string | null): void {
+    this.edit(key, { unit });
   }
 
   hasChangedFromOriginal(param: SoilParameter): boolean {
-    return (
-      param.measurement.value !== param.measurement.originalValue ||
-      param.measurement.unit !== param.measurement.originalUnit
-    );
+    const { value, unit } = param.measurement;
+    const orig = this.original(param).measurement;
+    return value !== orig.value || unit !== orig.unit;
   }
 
   restoreOriginal(key: string): void {
     this.editableParams.update((list) =>
-      list.map((item) => {
-        if (item.key !== key) return item;
-        const origVal = item.measurement.originalValue ?? null;
-        const origUnit = item.measurement.originalUnit ?? item.measurement.unit;
-        return {
-          ...item,
-          measurement: {
-            ...item.measurement,
-            value: origVal,
-            unit: origUnit,
-          },
-          status: origVal !== null ? 'extracted' : 'missing',
-        };
-      })
+      list.map((item) => (item.key === key ? this.original(item) : item)),
     );
   }
 
@@ -416,7 +524,7 @@ export class VerifyReportComponent implements OnInit {
 
     if (!this.confirmedCheckbox()) {
       this.validationError.set(
-        'Please check the confirmation box: "I have reviewed the soil measurements and their units against my original report."'
+        'Please check the confirmation box: "I have reviewed the soil measurements and their units against my original report."',
       );
       return;
     }
@@ -427,6 +535,7 @@ export class VerifyReportComponent implements OnInit {
     const payload = this.soilReportService.toValidationPayload(params);
     this.soilReportService.validateReviewedParameters(payload).subscribe((res) => {
       this.validating.set(false);
+      if (params !== this.editableParams()) return;
       if (!res.success) {
         if (res.error?.code === 'BACKEND_UNAVAILABLE') {
           // Proceed with local client-side verified parameters if backend is offline
@@ -440,20 +549,34 @@ export class VerifyReportComponent implements OnInit {
           return;
         }
         this.validationError.set(
-          res.error?.message || 'Please review highlighted measurement errors.'
+          res.error?.message || 'Please review highlighted measurement errors.',
         );
         return;
       }
 
-      const verifiedParams: SoilParameter[] = params.map((p) => ({
-        ...p,
-        status:
-          p.measurement.value === null
-            ? 'missing'
-            : p.source === 'user_corrected'
-              ? 'corrected'
-              : 'verified',
-      }));
+      if (
+        !res.data ||
+        res.data.parameters.length !== params.length ||
+        res.data.parameters.some(
+          (row, i) =>
+            row.key !== params[i].key ||
+            row.readingId !== params[i].readingId ||
+            row.sampleId !== params[i].sampleId,
+        )
+      ) {
+        this.validationError.set('The reviewed fields did not match this sample. Please retry.');
+        return;
+      }
+      const verifiedParams: SoilParameter[] = params.map((p, i) => {
+        const reviewed = res.data!.parameters[i];
+        return {
+          ...p,
+          status:
+            reviewed.verificationStatus === 'unverified' ? 'verified' : reviewed.verificationStatus,
+          measurement: { ...p.measurement, unit: reviewed.unit },
+          warnings: [...new Set([...(p.warnings ?? []), ...reviewed.warnings])],
+        };
+      });
       this.analysisState.updateVerifiedParameters(verifiedParams, true);
       this.toast.show('Soil parameters verified.', 'success');
       this.router.navigate(['/questionnaire']);

@@ -19,7 +19,7 @@ export const createReportSchema = z.object({
     .min(1, 'Report title is required')
     .max(MAX_REPORT_TITLE_LENGTH, `Report title cannot exceed ${MAX_REPORT_TITLE_LENGTH} characters`),
   saveConsent: z.literal(true, {
-    errorMap: () => ({ message: 'Explicit save consent is required to store this report.' }),
+    error: 'Explicit save consent is required to store this report.',
   }),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
 });

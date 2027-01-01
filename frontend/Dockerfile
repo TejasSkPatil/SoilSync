@@ -6,6 +6,7 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
+COPY contracts/soil-parameters.json /contracts/soil-parameters.json
 RUN npm run build
 
 # Stage 2: Serve static bundle + same-origin /api proxy via Nginx

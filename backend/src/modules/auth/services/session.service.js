@@ -119,7 +119,7 @@ export async function revokeSessionByRef({ userId, sessionRef }) {
   return AuthSessionModel.findOneAndUpdate(
     { userId, sessionRef, revokedAt: null },
     { $set: { revokedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean();
 }
 

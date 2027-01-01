@@ -1,0 +1,60 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "Zn",
+            "numericValue": 0.1,
+            "originalUnit": "ppm",
+            "rawValue": "<0.1",
+            "qualifier": "<"
+          },
+          {
+            "originalLabel": "Cu",
+            "numericValue": null,
+            "originalUnit": "ppm",
+            "rawValue": "ND"
+          },
+          {
+            "originalLabel": "B",
+            "numericValue": null,
+            "originalUnit": "ppm",
+            "rawValue": "trace"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "zinc",
+          "value": 0.1,
+          "unit": "ppm",
+          "verificationStatus": "unverified",
+          "rawValue": "<0.1",
+          "qualifier": "<"
+        },
+        {
+          "key": "copper",
+          "value": "ND",
+          "unit": "ppm",
+          "verificationStatus": "invalid"
+        },
+        {
+          "key": "boron",
+          "value": "trace",
+          "unit": "ppm",
+          "verificationStatus": "invalid"
+        }
+      ]
+    ]
+  }
+}

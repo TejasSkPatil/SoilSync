@@ -109,7 +109,7 @@ export async function updateReportMetadataByOwner({ ownerId, reportId, updates }
   return ReportModel.findOneAndUpdate(
     { ownerId, reportId },
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).lean();
 }
 

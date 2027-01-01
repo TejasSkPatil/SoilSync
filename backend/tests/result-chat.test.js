@@ -69,7 +69,7 @@ describe('Result chat with mocked Gemini', () => {
     expect(provider).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['Apply 20 kg', 'Use two bags of urea', '<script>', '', 'x'.repeat(4501)])(
+  it.each(['I am Gemini', 'NVIDIA Nemotron', 'Apply 20 kg', 'Use two bags of urea', '<script>', '', 'x'.repeat(4501)])(
     'rejects unverified reply %#', async answer => {
       const { provider, ask } = await setup();
       provider.mockResolvedValueOnce({ answer });

@@ -8,7 +8,8 @@ import {
   ALLOWED_UPLOAD_MIME_TYPES,
   MAX_IMAGE_HEIGHT,
   MAX_IMAGE_WIDTH,
-  SOIL_PARAMETER_DICTIONARY,
+  resolveSoilParameterDefinition,
+  isUnitCompatible,
   normalizeUnit,
 } from './soil-report.constants.js';
 
@@ -66,7 +67,8 @@ export async function validateUploadedReportFile(file) {
       if (msg.includes('encrypted') || msg.includes('password')) {
         throw new SoilReportValidationError({
           code: ERROR_CODES.PASSWORD_PROTECTED_PDF,
-          message: 'Password-protected PDF files cannot be processed. Please upload an unlocked PDF or image.',
+          message:
+            'Password-protected PDF files cannot be processed. Please upload an unlocked PDF or image.',
           statusCode: HTTP_STATUS.BAD_REQUEST,
         });
       }
@@ -116,18 +118,26 @@ export async function validateUploadedReportFile(file) {
   };
 }
 
-export function validateMeasurementValue(key, value, unit) {
+export function validateMeasurementValue(
+  key,
+  value,
+  unit,
+  def = resolveSoilParameterDefinition(key, key),
+  unitInfo = normalizeUnit(unit),
+) {
   const warnings = [];
   const errors = [];
-  const def = SOIL_PARAMETER_DICTIONARY.find((d) => d.key === key);
 
   if (value === null || value === undefined || value === '') {
     return { valid: true, warnings, errors };
   }
 
-  if (def && def.isNumeric) {
+  if (def?.isNumeric) {
     const num = Number(value);
-    if (Number.isNaN(num) || !Number.isFinite(num)) {
+    if (
+      !Number.isFinite(num) ||
+      (typeof value === 'string' && !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))
+    ) {
       errors.push(`${def.displayName} must be a valid number.`);
       return { valid: false, warnings, errors };
     }
@@ -138,21 +148,24 @@ export function validateMeasurementValue(key, value, unit) {
     if (def.max !== undefined && num > def.max) {
       errors.push(`${def.displayName} cannot exceed ${def.max}.`);
     }
-    if (unit === '%' && (num < 0 || num > 100)) {
+    if (unitInfo.unit === '%' && (num < 0 || num > 100)) {
       errors.push(`${def.displayName} percentage must be between 0 and 100.`);
     }
-    if (key !== 'ph' && num === 0) {
+    if (def.key !== 'ph' && num === 0) {
       warnings.push(`${def.displayName} is 0; please confirm this is an actual measured value.`);
     }
   }
 
-  if (unit) {
-    const unitInfo = normalizeUnit(unit);
-    if (!unitInfo.isKnown) {
-      warnings.push(`Unknown measurement unit "${unit}"; please confirm before continuing.`);
-    }
-  } else if (key !== 'ph' && def?.isNumeric) {
-    warnings.push(`Measurement unit is missing for ${def.displayName}; please confirm the unit.`);
+  if (!def) {
+    warnings.push('Unknown parameter. Review before use.');
+  } else if (!isUnitCompatible(def, unitInfo.unit)) {
+    warnings.push(
+      !unitInfo.unit
+        ? 'Measurement unit is missing for ' + def.displayName
+        : unitInfo.isKnown
+          ? 'Incompatible measurement unit for ' + def.displayName
+          : 'Unknown measurement unit. Please confirm.',
+    );
   }
 
   return {
@@ -162,16 +175,55 @@ export function validateMeasurementValue(key, value, unit) {
   };
 }
 
-export const validateReportPayloadSchema = z.object({
-  parameters: z
-    .array(
-      z.object({
-        key: z.string().min(1),
-        value: z.union([z.number(), z.string(), z.null()]),
-        unit: z.string().nullable().optional(),
-        originalValue: z.union([z.number(), z.string(), z.null()]).optional(),
-        originalUnit: z.string().nullable().optional(),
-      })
-    )
-    .min(1, 'At least one parameter entry is required'),
+const reviewText = z.string().max(256).nullish();
+const reviewValue = z.union([z.number().finite(), z.string().max(256), z.null()]);
+const reviewId = z.string().trim().min(1).max(100);
+const additionalParamSchema = z.object({
+  key: reviewId.optional(),
+  originalLabel: z.string().trim().min(1).max(120),
+  value: reviewValue,
+  unit: reviewText,
+  sampleId: reviewId.optional(),
+  readingId: reviewId.optional(),
 });
+
+export const validateReportPayloadSchema = z
+  .object({
+    selectedSampleId: reviewId.optional(),
+    confirmed: z.boolean().optional(),
+    excludedReadingIds: z.array(reviewId).max(100).optional(),
+    additionalParameters: z.array(additionalParamSchema).max(50).optional(),
+    parameters: z
+      .array(
+        z.object({
+          key: reviewId,
+          value: reviewValue,
+          unit: reviewText,
+          originalValue: reviewValue.optional(),
+          originalUnit: reviewText,
+          sampleId: reviewId.optional(),
+          readingId: reviewId.optional(),
+          originalValueText: reviewText,
+          originalLabel: reviewText,
+          basis: reviewText,
+          originalBasis: reviewText,
+          fraction: reviewText,
+          qualifier: reviewText,
+          laboratoryStatus: reviewText,
+          measurementType: z
+            .enum(['measured', 'available', 'total', 'exchangeable', 'measurement', 'result'])
+            .nullish(),
+          evidenceIds: z.array(reviewId).max(12).optional(),
+          sourcePage: z.number().int().positive().nullish(),
+        }),
+      )
+      .min(1)
+      .max(200),
+  })
+  .refine(({ parameters }) => {
+    const ids = parameters.map((p) => p.readingId).filter(Boolean);
+    return (
+      new Set(ids).size === ids.length &&
+      new Set(parameters.map((p) => p.sampleId).filter(Boolean)).size <= 1
+    );
+  }, 'Review one sample at a time with unique reading IDs.');

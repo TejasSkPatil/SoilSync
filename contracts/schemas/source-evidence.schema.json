@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/source-evidence.schema.json",
+  "type": "object",
+  "properties": {
+    "evidenceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "cellId": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "role": {
+      "enum": ["name", "value", "unit", "sample", "basis", "qualifier"]
+    },
+    "pageNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "originalText": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "boundingBox": {
+      "type": ["object", "null"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "maximum": 1,
+          "minimum": 0
+        },
+        "y": {
+          "type": "number",
+          "maximum": 1,
+          "minimum": 0
+        },
+        "width": {
+          "type": "number",
+          "maximum": 1,
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "maximum": 1,
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false,
+      "description": "Normalized top-left coordinates. Runtime additionally checks x + width and y + height do not exceed 1."
+    },
+    "coordinateSystem": {
+      "const": "normalized"
+    },
+    "origin": {
+      "const": "top-left"
+    },
+    "rotation": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "exclusiveMaximum": 360
+    },
+    "ocrConfidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": ["evidenceId", "pageNumber", "coordinateSystem", "origin"],
+  "additionalProperties": false
+}

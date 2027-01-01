@@ -48,6 +48,6 @@ export async function consumeSingleUseToken({ rawToken, purpose }) {
       expiresAt: { $gt: now },
     },
     { $set: { consumedAt: now } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean();
 }

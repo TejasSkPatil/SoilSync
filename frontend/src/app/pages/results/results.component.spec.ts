@@ -6,7 +6,7 @@ import { AnalysisStateService } from '../../state/analysis-state.service';
 import { NormalizedFarmingContext } from '../../features/questionnaire/models/questionnaire-api.model';
 import { ResultsComponent } from './results.component';
 
-describe('Gemini field results', () => {
+describe('Field results', () => {
   it('requests a field plan on entry, retries failures and restores the result without another request', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -22,19 +22,19 @@ describe('Gemini field results', () => {
     const fixture = TestBed.createComponent(ResultsComponent);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.textContent).toContain('Gemini is analyzing');
+    expect(element.textContent).toContain('Analyzing');
     const url = '/api/recommendations/generate';
     const request = http.expectOne(url);
     expect(request.request.body.farmingContext).toEqual(field);
     request.flush({ error: { code: 'PLAN_UNAVAILABLE' } }, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
-    expect(element.textContent).toContain('Gemini is unavailable');
+    expect(element.textContent).toContain('Field analysis is temporarily unavailable');
     element.querySelector<HTMLButtonElement>('section[aria-live] button')!.click();
     http.expectOne(url).flush({ success: true, data: {
       analysisId: 'sample', status: 'experimental', actionable: false, warnings: [],
       farmSummary: { crop: 'cotton', area: field.farm.area },
       soilAnalysis: { classifications: field.soil.verifiedParameters },
-      provenance: { selectionSource: 'gemini' },
+      provenance: { selectionSource: 'gemini', geminiModel: 'gemini-2.5-flash' },
       explanation: {
         summary: 'Synthetic response', precautions: [],
         soilInsights: [{ factId: 'ph', explanation: 'Check pH with your lab.' }],
@@ -44,6 +44,8 @@ describe('Gemini field results', () => {
     } });
     fixture.detectChanges();
     expect(state.pendingField()).toBeNull();
+    expect(element.textContent).not.toMatch(/gemini|nemotron/i);
+    expect(element.textContent).toContain('Ask SoilSync');
     expect(element.textContent).toContain('12 kg for this field');
     expect(element.textContent).toContain('Ask a follow-up');
     expect(element.textContent!.indexOf('Test product')).toBeLessThan(element.textContent!.indexOf('Ask a follow-up'));

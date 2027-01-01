@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  AdditionalParameterItem,
   AnalysisResult,
   ExtractedSample,
   ExtractionResponseData,
@@ -9,10 +10,7 @@ import {
 } from '../models';
 import { NormalizedFarmingContext } from '../features/questionnaire/models/questionnaire-api.model';
 import { UnifiedRecommendationResult } from '../features/recommendations/services/recommendation-api.service';
-import {
-  SOIL_PARAMETER_DEFINITIONS,
-  createEmptySoilParameters,
-} from '../core/config/soil-parameters.config';
+import { createEmptySoilParameters } from '../core/config/soil-parameters.config';
 import {
   DEMO_ANALYSIS_RESULT,
   DEMO_FARM_DETAILS,
@@ -50,7 +48,23 @@ export class AnalysisStateService {
   readonly consentConfirmed = signal<boolean>(false);
   readonly extractionResult = signal<ExtractionResponseData | null>(null);
   readonly selectedSampleIndex = signal<number>(1);
+  readonly originalReadings = computed(() => {
+    const sample = this.extractionResult()?.samples.find(
+      (s) => s.sampleIndex === this.selectedSampleIndex(),
+    );
+    const map = new Map<string, ExtractedSample['parameters'][number]>();
+    for (const row of sample?.parameters ?? []) {
+      if (row.readingId) map.set(row.readingId, row);
+      if (row.key && !map.has(row.key)) map.set(row.key, row);
+    }
+    return map;
+  });
   readonly soilParameters = signal<SoilParameter[]>(createEmptySoilParameters());
+  readonly additionalParameters = signal<AdditionalParameterItem[]>([]);
+  private readonly sampleDrafts = new Map<
+    number,
+    { parameters: SoilParameter[]; additionalParameters: AdditionalParameterItem[] }
+  >();
   readonly verifiedByUser = signal<boolean>(false);
   readonly farmDetails = signal<FarmDetails>(createEmptyFarmDetails());
   readonly currentQuestionStep = signal<number>(0);
@@ -73,7 +87,9 @@ export class AnalysisStateService {
 
   readonly hasFarmDetails = computed(() => {
     const farm = this.farmDetails();
-    return Boolean(farm.crop && farm.area && farm.area > 0 && farm.location.state && farm.location.district);
+    return Boolean(
+      farm.crop && farm.area && farm.area > 0 && farm.location.state && farm.location.district,
+    );
   });
 
   readonly availableSamples = computed<ExtractedSample[]>(() => {
@@ -82,6 +98,11 @@ export class AnalysisStateService {
 
   setUploadedFile(file: File, previewUrl: string | null): void {
     this.clearUploadedFile();
+    this.extractionResult.set(null);
+    this.sampleDrafts.clear();
+    this.soilParameters.set(createEmptySoilParameters());
+    this.additionalParameters.set([]);
+    this.selectedSampleIndex.set(1);
     this.selectedFile.set(file);
     this.filePreviewUrl.set(previewUrl);
     this.reportSource.set('upload');
@@ -101,14 +122,33 @@ export class AnalysisStateService {
 
   setExtractionResult(data: ExtractionResponseData): void {
     this.extractionResult.set(data);
+    this.sampleDrafts.clear();
     this.reportSource.set('upload');
     this.verifiedByUser.set(false);
     this.isDemoActive.set(false);
     const firstSample = data.samples?.[0];
     if (firstSample) {
       this.applySampleToParameters(firstSample.sampleIndex);
+    } else {
+      this.soilParameters.set([]);
+      this.additionalParameters.set([]);
     }
     this.invalidateResults();
+  }
+
+  saveSampleDraft(
+    sampleIndex: number,
+    parameters: SoilParameter[],
+    additionalParameters: AdditionalParameterItem[],
+  ): void {
+    this.sampleDrafts.set(sampleIndex, {
+      parameters: parameters.map((p) => ({
+        ...p,
+        measurement: { ...p.measurement },
+        warnings: p.warnings ? [...p.warnings] : [],
+      })),
+      additionalParameters: additionalParameters.map((a) => ({ ...a })),
+    });
   }
 
   applySampleToParameters(sampleIndex: number): void {
@@ -117,52 +157,88 @@ export class AnalysisStateService {
     if (!sample) return;
 
     this.selectedSampleIndex.set(sampleIndex);
-    const baseParams = createEmptySoilParameters();
+    const cachedDraft = this.sampleDrafts.get(sampleIndex);
+    if (cachedDraft) {
+      this.soilParameters.set(cachedDraft.parameters);
+      this.additionalParameters.set(cachedDraft.additionalParameters);
+      this.verifiedByUser.set(false);
+      this.invalidateResults();
+      return;
+    }
 
-    const merged = baseParams.map((base) => {
-      const extracted = sample.parameters.find((p) => p.key === base.key);
-      if (!extracted) {
+    const readings = new Map<string, ExtractedSample['parameters'][number]>();
+    for (const row of sample.parameters) {
+      if (
+        row.measurementType &&
+        !['measured', 'available', 'total', 'exchangeable', 'measurement', 'result'].includes(
+          row.measurementType,
+        )
+      )
+        continue;
+      if (!readings.has(row.key)) readings.set(row.key, row);
+    }
+    const merged = createEmptySoilParameters(new Set(readings.keys())).map(
+      (base): SoilParameter => {
+        const row = readings.get(base.key);
+        if (!row)
+          return {
+            ...base,
+            sampleId: sample.sampleId,
+            measurement: { value: null, unit: null, originalValue: null, originalUnit: null },
+          };
+        const legacy =
+          row.value === null || String(row.value).trim() === '' ? null : Number(row.value);
+        const value = Number.isFinite(legacy) ? legacy : null;
+        const measurement = row.measurement ?? {
+          value,
+          unit: row.unit,
+          originalValue: value,
+          originalUnit: row.originalUnit === undefined ? row.unit : row.originalUnit,
+        };
+        const units = new Set(base.allowedUnits);
+        if (measurement.unit) units.add(measurement.unit);
         return {
           ...base,
-          status: 'missing' as const,
+          label: row.fraction === 'total' ? row.displayName : base.label,
+          sampleId: sample.sampleId,
+          readingId: row.readingId,
+          originalLabel: row.originalLabel,
+          rawValue: row.rawValue,
+          basis: row.basis ?? measurement.basis,
+          originalBasis: row.originalBasis,
+          fraction: row.fraction ?? measurement.fraction,
+          measurementType: row.measurementType,
+          qualifier: row.qualifier ?? measurement.qualifier,
+          laboratoryStatus: row.laboratoryStatus,
+          sourcePage: row.sourcePage,
+          evidence: row.evidence,
+          confidence: row.confidence,
+          mappingConfidence: row.mappingConfidence,
+          source: row.source,
+          warnings: row.warnings ?? [],
+          allowedUnits: [...units],
+          measurement: { ...measurement },
+          status: row.verificationStatus,
         };
-      }
+      },
+    );
 
-      const def = SOIL_PARAMETER_DEFINITIONS.find((d) => d.key === base.key);
-      const numericVal =
-        typeof extracted.value === 'number'
-          ? extracted.value
-          : extracted.value !== null && !Number.isNaN(Number(extracted.value))
-            ? Number(extracted.value)
-            : null;
-      const unit = extracted.unit || def?.defaultUnit || base.measurement.unit;
-      const allowedUnits = unit && !base.allowedUnits.includes(unit)
-        ? [...base.allowedUnits, unit]
-        : base.allowedUnits;
-
-      return {
-        ...base,
-        originalLabel: extracted.originalLabel ?? null,
-        rawValue: extracted.rawValue ?? null,
-        basis: extracted.basis ?? null,
-        measurementType: extracted.measurementType ?? null,
-        qualifier: extracted.qualifier ?? null,
-        laboratoryStatus: extracted.laboratoryStatus ?? null,
-        sourcePage: extracted.sourcePage ?? null,
-        source: extracted.source,
-        warnings: extracted.warnings ?? [],
-        allowedUnits,
-        measurement: {
-          value: numericVal,
-          unit,
-          originalValue: numericVal,
-          originalUnit: extracted.originalUnit ?? unit,
-        },
-        status: extracted.verificationStatus,
-      };
-    });
+    const extraItems: AdditionalParameterItem[] = (sample.additionalParameters ?? [])
+      .filter((row) => !row.measurementType || ['measured', 'measurement', 'result'].includes(row.measurementType))
+      .map((row, idx) => ({
+        id: row.readingId || `${sample.sampleId || 's' + sampleIndex}-extra-${idx + 1}`,
+        originalLabel: row.originalLabel || row.displayName || row.key,
+        value: row.value ?? row.measurement?.value ?? null,
+        unit: row.unit ?? row.measurement?.unit ?? null,
+        sourcePage: row.sourcePage ?? null,
+        source: 'extracted',
+        excluded: false,
+        warnings: row.warnings ?? [],
+        evidence: row.evidence ?? [],
+      }));
 
     this.soilParameters.set(merged);
+    this.additionalParameters.set(extraItems);
     this.verifiedByUser.set(false);
     this.invalidateResults();
   }

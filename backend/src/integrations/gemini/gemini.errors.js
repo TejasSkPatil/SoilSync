@@ -15,6 +15,14 @@ export function mapGeminiError(error) {
     return error;
   }
 
+  if (error instanceof SyntaxError) {
+    return new GeminiIntegrationError({
+      code: ERROR_CODES.INVALID_EXTRACTION_RESPONSE,
+      message: 'Invalid structured response.',
+      statusCode: HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    });
+  }
+
   const message = (error?.message || '').toLowerCase();
   const status = error?.status || error?.statusCode;
 

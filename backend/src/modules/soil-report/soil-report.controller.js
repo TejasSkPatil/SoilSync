@@ -1,5 +1,11 @@
 import { ERROR_CODES, HTTP_STATUS, asyncHandler, sendError, sendSuccess } from '../../shared/index.js';
-import { extractSoilReport, validateReviewedSoilParameters } from './soil-report.service.js';
+import { getRegisteredChemicalParameters } from './services/parameter-mapping.service.js';
+import { getExtractionProviderInfo, extractSoilReport, validateReviewedSoilParameters } from './soil-report.service.js';
+
+export const extractionProviderController = (_req, res) => sendSuccess(res, getExtractionProviderInfo());
+
+export const soilRegistryController = (_req, res) =>
+  sendSuccess(res, { parameters: getRegisteredChemicalParameters() });
 
 export const extractReportController = asyncHandler(async (req, res) => {
   const abortController = new AbortController();
@@ -14,6 +20,7 @@ export const extractReportController = asyncHandler(async (req, res) => {
     const { extraction, meta } = await extractSoilReport({
       file: req.file,
       consent: req.body?.consent,
+      consentProvider: req.body?.consentProvider,
       signal: abortController.signal,
     });
 

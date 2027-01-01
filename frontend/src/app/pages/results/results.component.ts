@@ -44,7 +44,7 @@ import {
 
       @if (!historicalMode && analysisState.pendingField(); as field) {
         <section class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm" aria-live="polite">
-          <h1 class="font-display text-2xl font-bold text-green-900">Gemini field analysis</h1>
+          <h1 class="font-display text-2xl font-bold text-green-900">Field analysis</h1>
           <p class="mt-4 ml-auto w-fit rounded-xl bg-green-800 px-4 py-3 text-white">
             Recommend fertilizer for my {{ field.farm.area.value }} {{ field.farm.area.unit }} field of {{ field.crop.type }}.
           </p>
@@ -53,14 +53,14 @@ import {
             <button type="button" class="rounded-xl bg-green-800 px-5 py-3 text-white" (click)="generatePlan()">Try again</button>
             <a routerLink="/questionnaire" class="ml-4 text-green-800 underline">Review details</a>
           } @else {
-            <p class="mt-5 text-green-800">Gemini is analyzing your soil readings and farm details…</p>
+            <p class="mt-5 text-green-800">Analyzing your soil readings and farm details…</p>
           }
         </section>
       } @else if (unifiedResult(); as rec) {
         @if (!rec.actionable) {
           <div class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm sm:p-8">
             @if (rec.provenance.selectionSource === 'gemini') {
-              <p class="text-xs font-bold uppercase tracking-wider text-green-700">Gemini field analysis · AI estimate</p>
+              <p class="text-xs font-bold uppercase tracking-wider text-green-700">Field analysis · Estimate for review</p>
               <h1 class="mt-2 font-display text-2xl font-bold text-green-950 sm:text-3xl">
                 Fertilizer recommendation for {{ rec.farmSummary.crop }}
               </h1>
@@ -83,13 +83,13 @@ import {
                     @if (product.method) { <p class="mt-2"><strong>Method</strong> · {{ product.method }}</p> }
                   </div>
                 } @empty {
-                  <p class="mb-3 font-semibold">Gemini could not estimate a reliable quantity from these readings.</p>
+                  <p class="mb-3 font-semibold">These readings are insufficient for a reliable quantity estimate.</p>
                 }
                 <p class="mt-2 whitespace-pre-line">{{ rec.explanation.summary }}</p>
                 <ul class="mt-3 list-disc space-y-1 pl-5">
                   @for (point of rec.explanation.precautions; track $index) { <li>{{ point }}</li> }
                 </ul>
-                <p class="mt-3 font-medium text-amber-900">AI estimates can be wrong. Confirm products and rates with a local agronomist before applying fertilizer.</p>
+                <p class="mt-3 font-medium text-amber-900">These quantities are estimates. Confirm products and rates with a local agronomist before applying fertilizer.</p>
               </article>
             } @else {
               <h1 class="font-display text-2xl font-bold">Soil analysis · {{ rec.status }}</h1>
@@ -191,9 +191,6 @@ import {
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
                     Verified Plan &bull; {{ rec.provenance.guidelineId }}
-                  </span>
-                  <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#2563EB]">
-                    Explanation: {{ rec.explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Template' }}
                   </span>
                 </div>
                 <h1 class="mt-3 font-display text-2xl font-bold capitalize text-[#17251B] sm:text-3xl">
@@ -620,10 +617,6 @@ import {
               <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.guidelineSource }}</dd>
             </div>
             <div>
-              <dt class="font-semibold text-[#64748B]">Model / Engine Version</dt>
-              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.modelVersion }}</dd>
-            </div>
-            <div>
               <dt class="font-semibold text-[#64748B]">Validation Status</dt>
               <dd class="mt-0.5 font-semibold text-[#92400E]">{{ data.sourcesAndLimitations.validationStatus }}</dd>
             </div>
@@ -694,8 +687,8 @@ export class ResultsComponent {
         return;
       }
       const code = response.error?.code;
-      this.planError.set(code === 'PLAN_DISABLED' ? 'Gemini is not configured on this server.'
-        : code === 'PLAN_UNAVAILABLE' ? 'Gemini is unavailable. Please try again.'
+      this.planError.set(code === 'PLAN_DISABLED' ? 'Field analysis is unavailable.'
+        : code === 'PLAN_UNAVAILABLE' ? 'Field analysis is temporarily unavailable. Please try again.'
         : response.error?.message || 'Unable to generate your recommendation.');
     });
   }

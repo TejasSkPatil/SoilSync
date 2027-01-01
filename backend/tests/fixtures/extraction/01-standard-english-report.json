@@ -1,0 +1,76 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "Soil pH",
+            "numericValue": 6.7,
+            "originalUnit": null
+          },
+          {
+            "originalLabel": "Available N",
+            "numericValue": 120,
+            "originalUnit": "kg per hectare"
+          },
+          {
+            "originalLabel": "P",
+            "numericValue": 16,
+            "originalUnit": "kg/ha"
+          },
+          {
+            "originalLabel": "K",
+            "numericValue": 95,
+            "originalUnit": "kg/ha"
+          },
+          {
+            "originalLabel": "Organic Carbon",
+            "numericValue": 0.5,
+            "originalUnit": "percent"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "extracted",
+    "rows": [
+      [
+        {
+          "key": "ph",
+          "value": 6.7,
+          "unit": "pH",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "nitrogen",
+          "value": 120,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "phosphorus",
+          "value": 16,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "potassium",
+          "value": 95,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "organic_carbon",
+          "value": 0.5,
+          "unit": "%",
+          "verificationStatus": "unverified"
+        }
+      ]
+    ]
+  }
+}

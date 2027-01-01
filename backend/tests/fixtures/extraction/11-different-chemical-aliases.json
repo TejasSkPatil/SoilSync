@@ -1,0 +1,54 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "E.C.",
+            "numericValue": 0.31,
+            "originalUnit": "ds/m"
+          },
+          {
+            "originalLabel": "OM",
+            "numericValue": 1,
+            "originalUnit": "%"
+          },
+          {
+            "originalLabel": "O.C.",
+            "numericValue": 0.4,
+            "originalUnit": "%"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "electrical_conductivity",
+          "value": 0.31,
+          "unit": "dS/m",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "organic_matter",
+          "value": 1,
+          "unit": "%",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "organic_carbon",
+          "value": 0.4,
+          "unit": "%",
+          "verificationStatus": "unverified"
+        }
+      ]
+    ]
+  }
+}

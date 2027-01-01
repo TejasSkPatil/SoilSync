@@ -125,7 +125,7 @@ interface HomeFaqItem {
         <app-section-header
           eyebrow="Platform Capabilities"
           title="Key Features"
-          subtitle="From verified soil readings to a field-specific Gemini proposal."
+          subtitle="From verified soil readings to a fertilizer plan for your field."
         />
 
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -366,12 +366,12 @@ export class HomeComponent implements OnInit {
     {
       question: 'How are recommendations generated?',
       answer:
-        'Gemini uses your verified readings and farm details to suggest fertilizer products and timing. SoilSync converts proposed rates to your field area. Confirm estimates with an agronomist before use.',
+        'SoilSync uses your verified readings and farm details to suggest fertilizer products and timing. SoilSync converts proposed rates to your field area. Confirm estimates with an agronomist before use.',
     },
     {
       question: 'Is my soil report stored?',
       answer:
-        'Gemini processes uploaded reports and field details. SoilSync temporarily stores analyses for chat and PDF export. You can save reports to your history.',
+        'SoilSync uses external services to process uploaded reports and field details. SoilSync temporarily stores analyses for chat and PDF export. You can save reports to your history.',
     },
     {
       question: 'Can I download my analysis?',

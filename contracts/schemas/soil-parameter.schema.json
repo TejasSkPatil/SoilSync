@@ -5,23 +5,108 @@
   "type": "object",
   "required": ["key", "displayName", "value", "source", "verificationStatus", "warnings"],
   "properties": {
-    "key": { "type": "string" },
-    "displayName": { "type": "string" },
-    "originalLabel": { "type": ["string", "null"] },
-    "rawValue": { "type": ["string", "null"] },
-    "value": { "type": ["number", "string", "null"] },
-    "unit": { "type": ["string", "null"] },
-    "originalUnit": { "type": ["string", "null"] },
-    "basis": { "type": ["string", "null"] },
-    "measurementType": { "type": ["string", "null"] },
-    "qualifier": { "type": ["string", "null"] },
-    "laboratoryStatus": { "type": ["string", "null"] },
-    "sourcePage": { "type": ["integer", "null"] },
-    "source": { "type": "string", "enum": ["gemini", "manual", "user_corrected"] },
+    "key": {
+      "type": "string"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "originalLabel": {
+      "type": ["string", "null"]
+    },
+    "rawValue": {
+      "type": ["string", "null"]
+    },
+    "value": {
+      "type": ["number", "string", "null"]
+    },
+    "unit": {
+      "type": ["string", "null"]
+    },
+    "originalUnit": {
+      "type": ["string", "null"]
+    },
+    "basis": {
+      "type": ["string", "null"]
+    },
+    "measurementType": {
+      "type": ["string", "null"]
+    },
+    "qualifier": {
+      "type": ["string", "null"]
+    },
+    "laboratoryStatus": {
+      "type": ["string", "null"]
+    },
+    "sourcePage": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": ["gemini", "manual", "user_corrected", "provider_extracted"]
+    },
     "verificationStatus": {
       "type": "string",
-      "enum": ["unverified", "missing", "unreadable", "ambiguous", "invalid", "corrected", "verified"]
+      "enum": [
+        "unverified",
+        "missing",
+        "unreadable",
+        "ambiguous",
+        "invalid",
+        "corrected",
+        "verified",
+        "extracted",
+        "needs_review"
+      ]
     },
-    "warnings": { "type": "array", "items": { "type": "string" } }
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sampleId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "readingId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "symbol": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "measurement": {
+      "$ref": "./soil-measurement.schema.json"
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "mappingConfidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "./source-evidence.schema.json"
+      },
+      "maxItems": 12
+    },
+    "fraction": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "originalBasis": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    }
   }
 }

@@ -282,7 +282,7 @@ export function renderSoilAnalysisPdfBuffer({
     // --- FERTILIZER RECOMMENDATIONS ---
     const fertilizers = snapshot?.agronomy?.fertilizers || [];
     const aiPlan = !isDemo && snapshot?.provenance?.selectionSource === 'gemini';
-    drawSectionTitle(aiPlan ? 'Gemini fertilizer proposal · estimates for review' : 'Fertilizer Application Plan');
+    drawSectionTitle(aiPlan ? 'Fertilizer proposal · estimates for review' : 'Fertilizer Application Plan');
     if (aiPlan) {
       for (const item of fertilizers) {
         const heading = `${item.fertilizerName} (${item.grade}) - ${item.totalFieldKg} kg for this field`;
@@ -291,7 +291,7 @@ export function renderSoilAnalysisPdfBuffer({
           item.reason, 'Timing - ' + item.timing, item.method && 'Method - ' + item.method,
         ].filter(Boolean).join('\n'));
       }
-      if (!fertilizers.length) doc.text('Gemini could not estimate a reliable quantity from these readings.');
+      if (!fertilizers.length) doc.text('These readings are insufficient for a reliable quantity estimate.');
     } else if (!snapshot?.actionable || fertilizers.length === 0) {
       doc
         .fillColor(BRAND_COLORS.earthBrown)
@@ -355,7 +355,9 @@ export function renderSoilAnalysisPdfBuffer({
         const cls = classMap.get(m.key);
         const val = m?.measurement?.value ?? m?.value;
         const unit = m?.measurement?.unit ?? m?.unit ?? '';
-        const source = m?.userCorrected ? 'User Corrected' : safeText(m?.source || m?.measurement?.source, 'Lab Report');
+        const origin = m.source || m.measurement?.source;
+        const source = m.userCorrected || origin === 'user_corrected' ? 'User corrected'
+          : origin === 'manual' ? 'Manual entry' : origin === 'demo' ? 'Sample data' : 'Lab report';
         return [
           safeText(m.label || m.key),
           val === null || val === undefined ? 'Not Measured' : formatNum(val, 2),
@@ -420,14 +422,6 @@ export function renderSoilAnalysisPdfBuffer({
     const explanation = snapshot?.explanation || {};
     drawSectionTitle('Agronomic Explanation & Guidance');
     doc
-      .fillColor(BRAND_COLORS.secondaryText)
-      .font('Helvetica')
-      .fontSize(8)
-      .text(
-        `Source: ${isDemo ? 'Synthetic sample' : explanation.source === 'gemini' ? 'Gemini AI' : 'Deterministic Agronomic Template'}   |   Prompt Version: ${safeText(explanation.promptVersion, '1.0')}`
-      );
-    doc.moveDown(0.3);
-    doc
       .fillColor(BRAND_COLORS.primaryText)
       .font('Helvetica')
       .fontSize(9.5)
@@ -453,17 +447,15 @@ export function renderSoilAnalysisPdfBuffer({
     }
 
     // --- REFERENCES & VERSIONS ---
-    drawSectionTitle('Calculation Provenance & References');
-    const guideline = snapshot?.agronomy?.guideline;
-    doc
-      .fillColor(BRAND_COLORS.primaryText)
-      .font('Helvetica')
-      .fontSize(8.5)
-      .text(
-        isDemo ? 'Demonstration data' : aiPlan ? `Gemini model: ${safeText(snapshot.provenance.geminiModel)}` : `Guideline: ${safeText(guideline?.name || versions.agriculturalGuideline)}   |   Engine Version: ${safeText(versions.calculationEngine || snapshot?.provenance?.engineVersion)}   |   ML Status: ${safeText(snapshot?.machineLearning?.status)}`
-      );
-
     const refs = snapshot?.references || [];
+    const guideline = snapshot?.agronomy?.guideline?.name || versions.agriculturalGuideline;
+    if (isDemo || (!aiPlan && guideline) || refs.length) {
+      drawSectionTitle('References');
+      if (isDemo || (!aiPlan && guideline)) {
+        doc.fillColor(BRAND_COLORS.primaryText).font('Helvetica').fontSize(8.5)
+          .text(isDemo ? 'Demonstration data' : `Guideline: ${safeText(guideline)}`);
+      }
+    }
     for (const ref of refs) {
       ensureSpace(16);
       const refLine = `${safeText(ref.publisher || ref.institution, 'Agricultural Source')}: ${safeText(ref.title || ref.publication)}${ref.year ? ` (${ref.year})` : ''}`;
@@ -473,7 +465,7 @@ export function renderSoilAnalysisPdfBuffer({
     // --- STAMP FOOTERS & OPTIONAL DEMO WATERMARK ON ALL PAGES ---
     const range = doc.bufferedPageRange();
     const advisory = aiPlan
-      ? 'AI estimates can be wrong. Confirm products and rates with a local agronomist before applying fertilizer.'
+      ? 'These quantities are estimates. Confirm products and rates with a local agronomist before applying fertilizer.'
       : snapshot?.actionable
       ? 'This report is based on the supplied soil measurements, farming information, and applicable agricultural guidelines. Consult a qualified local agricultural professional when field conditions are uncertain.'
       : 'This report contains soil analysis information only. A validated fertilizer application plan is unavailable.';

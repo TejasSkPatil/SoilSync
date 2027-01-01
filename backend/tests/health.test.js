@@ -5,6 +5,7 @@ import { loadEnvConfig } from '../src/config/environment.js';
 import * as databaseConfig from '../src/config/database.js';
 import * as mlService from '../src/integrations/ml/ml.service.js';
 import { mapGeminiError } from '../src/integrations/gemini/gemini.errors.js';
+import * as geminiClient from '../src/integrations/gemini/gemini.client.js';
 import { testGeminiConnectivity } from '../src/integrations/gemini/gemini.service.js';
 
 describe('Backend Health Endpoints', () => {
@@ -111,13 +112,28 @@ describe('Environment and Gemini Helpers', () => {
     expect(mapGeminiError({ message: 'fetch failed ENOTFOUND' }).code).toBe('AI_SERVICE_UNAVAILABLE');
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
+  it('retains Gemini model and timeout defaults and honors server overrides', () => {
+    expect(loadEnvConfig({})).toMatchObject({ geminiModel: 'gemini-2.5-flash', geminiTimeoutMs: 45000 });
+    expect(loadEnvConfig({ GEMINI_MODEL: 'custom', GEMINI_TIMEOUT_MS: '12000' }))
+      .toMatchObject({ geminiModel: 'custom', geminiTimeoutMs: 12000 });
+  });
+
   it('returns unconfigured status from testGeminiConnectivity when no key is set', async () => {
+    vi.spyOn(geminiClient, 'getGeminiClient').mockReturnValue(null);
     const result = await testGeminiConnectivity();
-    if (!result.configured) {
-      expect(result.connected).toBe(false);
-      expect(result.message).toContain('not configured');
-    } else {
-      expect(result.model).toBeDefined();
-    }
+    expect(result.configured).toBe(false);
+    expect(result.connected).toBe(false);
+    expect(result.message).toContain('not configured');
+  });
+
+  it('checks a configured Gemini model without making a live request', async () => {
+    const generateContent = vi.fn().mockResolvedValue({ text: 'OK' });
+    vi.spyOn(geminiClient, 'getGeminiClient').mockReturnValue({ models: { generateContent } });
+    const result = await testGeminiConnectivity();
+    expect(result.model).toBeDefined();
+    expect(result.connected).toBe(true);
+    expect(generateContent).toHaveBeenCalledWith({ model: result.model, contents: 'Reply with OK.' });
   });
 });

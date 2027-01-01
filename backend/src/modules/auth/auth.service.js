@@ -202,7 +202,7 @@ export async function verifyFarmerEmail(rawToken) {
   const user = await UserModel.findOneAndUpdate(
     { userId: consumed.userId, accountStatus: 'active' },
     { $set: { emailVerified: true } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean();
 
   if (!user) {
@@ -358,7 +358,7 @@ export async function linkGoogleToAccount({ userId, idToken, customVerifier }) {
   const updated = await UserModel.findOneAndUpdate(
     { userId, accountStatus: 'active' },
     { $set: { googleSubject: identity.googleSubject } },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .select('+passwordHash')
     .lean();
@@ -386,7 +386,7 @@ export async function unlinkGoogleFromAccount(userId) {
   const updated = await UserModel.findOneAndUpdate(
     { userId },
     { $unset: { googleSubject: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .select('+passwordHash')
     .lean();

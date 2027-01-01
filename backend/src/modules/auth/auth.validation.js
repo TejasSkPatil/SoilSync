@@ -11,7 +11,7 @@ export const registerSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.').max(254),
   password: passwordSchema,
   privacyConsent: z.literal(true, {
-    errorMap: () => ({ message: 'Please acknowledge the privacy policy.' }),
+    error: 'Please acknowledge the privacy policy.',
   }),
 });
 

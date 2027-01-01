@@ -63,19 +63,46 @@ describe('SoilReportService', () => {
         success: false,
         error: {
           code: 'AI_SERVICE_UNAVAILABLE',
-          message: 'AI report reading is temporarily unavailable.',
+          message: 'Report reading is temporarily unavailable.',
         },
       },
-      { status: 503, statusText: 'Service Unavailable' }
+      { status: 503, statusText: 'Service Unavailable' },
     );
 
     expect(finalEvent).toEqual({
       success: false,
       error: {
         code: 'AI_SERVICE_UNAVAILABLE',
-        message: 'AI report reading is temporarily unavailable.',
+        message: 'Report reading is temporarily unavailable.',
         details: undefined,
       },
     });
+  });
+
+  it('keeps provider diagnostics out of the upload error', () => {
+    const file = new File(['test'], 'test.pdf');
+    let message = '';
+    service.extractReport(file, true).subscribe(event => {
+      if (event.stage === 'done') message = event.response?.error?.message ?? '';
+    });
+    httpMock.expectOne('/api/soil-reports/extract').flush(
+      { error: { message: 'Configured NVIDIA model is unavailable.' } },
+      { status: 503, statusText: 'Unavailable' },
+    );
+    expect(message).toContain('enter your soil values manually');
+    expect(message).not.toMatch(/nvidia|gemini|nemotron/i);
+  });
+
+  it('gets public consent metadata and binds the processor to the upload', () => {
+    let name: string | undefined;
+    service.getExtractionProvider().subscribe((info) => (name = info?.name));
+    httpMock.expectOne('/api/soil-reports/provider').flush({
+      success: true,
+      data: { name: 'synthetic', displayName: 'Test processor' },
+    });
+    service.extractReport(new File(['test'], 'test.pdf'), true, name).subscribe();
+    const req = httpMock.expectOne('/api/soil-reports/extract');
+    expect(req.request.body.get('consentProvider')).toBe('synthetic');
+    req.flush({ success: false });
   });
 });

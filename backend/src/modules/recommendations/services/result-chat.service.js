@@ -22,7 +22,7 @@ const responseSchema = {
 };
 
 const replySchema = z.object({
-  answer: answerText,
+  answer: answerText.refine(answer => !/\b(?:gemini|nemotron|nvidia)\b/i.test(answer)),
 }).strict();
 
 // Allow numeric references only when they match the stored field proposal.
@@ -52,7 +52,7 @@ function isGroundedAnswer(answer, products) {
 export async function askAboutResult({ ownerId, analysisId, question, language, history, signal }) {
   const result = await resolveTrustedAnalysisHandle({ ownerId, analysisId });
   if (!envConfig.enableAiExplanations || !envConfig.hasGeminiKey) {
-    throw new AppError('Gemini chat is not configured.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'CHAT_DISABLED');
+    throw new AppError('Chat is not configured.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'CHAT_DISABLED');
   }
 
   const { farmSummary, soilAnalysis, status, actionable, warnings } = result;
@@ -88,7 +88,7 @@ export async function askAboutResult({ ownerId, analysisId, question, language, 
       maxRetries: 0,
     });
   } catch {
-    throw new AppError('Gemini chat is unavailable.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'CHAT_UNAVAILABLE');
+    throw new AppError('Chat is unavailable.', HTTP_STATUS.SERVICE_UNAVAILABLE, 'CHAT_UNAVAILABLE');
   }
   const reply = replySchema.safeParse(raw);
   if (!reply.success || !isGroundedAnswer(reply.data.answer, context.recommendations || [])) {

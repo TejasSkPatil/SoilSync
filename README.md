@@ -4,15 +4,16 @@
 
 [![SoilSync CI](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml/badge.svg)](https://github.com/TejasSkPatil/SoilSync/actions/workflows/ci.yml)
 
-SoilSync uses Google Gemini to extract soil reports, propose fertilizer options from verified readings and farm details, and answer follow-ups. MongoDB stores owner-scoped reports. PDFKit exports saved results.
+SoilSync combines open-source OCR (`ocr-service/`), NVIDIA Nemotron evidence-based extraction, Google Gemini explanations & result chat, a deterministic agronomy calculation engine, and an interactive verification UI (`pdfjs-dist`). MongoDB stores owner-scoped reports, and PDFKit exports saved results.
 
-> **Check estimates before use.** Gemini generates proposed rates. SoilSync checks the response format and calculates field totals. The app cannot certify agronomic suitability.
+> **Verify readings and rules before agricultural use.** The results page shows Gemini estimates. The separate deterministic calculation service does not approve those estimates. Real-world regional crop dosage rules require agronomist sign-off before production activation.
 
 ---
 
 ## Key Features
 
-- **Soil Report Upload & Manual Entry:** Upload PDF, JPEG, or PNG soil health reports (validated via magic bytes, PDF page limits, and image dimensions) or enter parameters manually, with full user verification before calculation.
+- **Hybrid Document & OCR Extraction:** Supports `gemini` (default) or `nvidia` (`SOIL_EXTRACTION_PROVIDER=nvidia`) paired with `ocr-service/` (`pdfplumber`, `pypdfium2`, `OpenCV`, `PaddleOCR`), PII redaction, and local normalized `[0, 1]` bounding-box verification.
+- **Interactive Verification UI:** Categorized chemical verification form (`Soil Properties`, `Primary Nutrients`, `Secondary Nutrients`, `Micronutrients`, `Additional Parameters`), per-sample edit preservation, and two-way PDF/image highlighting (`pdfjs-dist` with local worker bundling).
 - **Adaptive Farming Questionnaire:** Collects crop, growth stage, field area (acres/hectares), location, season, irrigation method, previous fertilizers, and organic manure credits.
 - **Field-specific proposals** use the selected sample, crop, district, area, season, irrigation and previous inputs. Gemini can request clarification when reliable quantities are unavailable.
 - **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` guest cookies or authenticated user accounts (`soilsync_auth`), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
@@ -27,9 +28,11 @@ SoilSync uses Google Gemini to extract soil reports, propose fertilizer options 
 flowchart LR
     B["Browser (Angular 22 SPA)"] -->|"HTTPS / Port 4200"| NGX["Nginx Reverse Proxy"]
     NGX -->|"/api/*"| BE["Express API (Node.js 22 :5000)"]
+    BE -->|"Internal HTTP"| OCR["FastAPI OCR Service (Python 3.11 :8001)"]
     BE -->|"Internal HTTP"| ML["FastAPI ML Service (Python 3.11 :8000)"]
     BE -->|"Mongoose (TLS)"| MDB[("MongoDB Atlas / MongoDB 7")]
     BE -->|"HTTPS"| GEM["Google Gemini API"]
+    BE -->|"HTTPS (Optional)"| NVD["NVIDIA Hosted API"]
 ```
 
 ---
@@ -39,7 +42,8 @@ flowchart LR
 ```text
 SoilSync/
 ├── frontend/                 # Angular 22 + Tailwind CSS SPA + Dockerfile
-├── backend/                  # Express API, Gemini integration, reports, PDFKit and Dockerfile
+├── backend/                  # Express API, Gemini/NVIDIA/OCR integrations, agronomy, reports, PDFKit
+├── ocr-service/              # Python 3.11 FastAPI OCR service (pdfplumber + PaddleOCR)
 ├── ml-model/                 # Python 3.11 FastAPI inference service + Dockerfile
 ├── contracts/                # Shared JSON schemas & OpenAPI 3.0.3 (openapi/soilsync.yaml)
 ├── infrastructure/nginx/     # Same-origin Nginx reverse proxy config
@@ -54,7 +58,7 @@ SoilSync/
 ## Quick Start (Local Development)
 
 ### Prerequisites
-- Node.js `>= 22` and npm
+- Node.js `^22.22.3 || ^24.15.0 || >=26.0.0` and npm
 - Python `3.11+` (for `ml-model/.venv`)
 - MongoDB (local `mongod` or MongoDB Atlas `MONGODB_URI`)
 
@@ -72,6 +76,12 @@ SoilSync/
    ```
 
 ---
+
+## Optional NVIDIA extraction
+
+Gemini is the default. For NVIDIA uploads, set `NVIDIA_API_KEY`, `SOIL_EXTRACTION_PROVIDER=nvidia` and `OCR_ENABLED=true` in the ignored root `.env`. Start the [OCR service](ocr-service/README.md) on port 8001 and restart the backend. With Compose, use `docker compose --profile ocr up --build` and set `OCR_SERVICE_URL=http://ocr-service:8001` for the backend. Keep `GEMINI_API_KEY` configured for field proposals.
+
+Run `npm --prefix backend test` for regular checks. To send a synthetic OCR fixture to NVIDIA, run `RUN_LIVE_NVIDIA_TESTS=true npm --prefix backend test -- tests/integrations/nvidia-live.test.js`. This consumes provider quota and works without a running OCR service.
 
 ## Crop selection and account access
 

@@ -44,7 +44,7 @@ export async function updateUserProfileById(userId, updates) {
   const updated = await UserModel.findOneAndUpdate(
     { userId, accountStatus: 'active' },
     { $set: setPayload },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   )
     .select('+passwordHash')
     .lean();

@@ -17,6 +17,7 @@ export const soilContextSchema = z
           value: z.union([z.number(), z.string(), z.null()]),
           unit: z.string().nullable().optional(),
           basis: z.string().max(100).nullish(),
+          fraction: z.string().max(100).nullish(),
           qualifier: z.string().max(100).nullish(),
           laboratoryStatus: z.string().max(100).nullish(),
           verificationStatus: z.string().optional(),

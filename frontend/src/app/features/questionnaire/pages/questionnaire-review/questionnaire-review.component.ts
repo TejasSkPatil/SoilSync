@@ -173,7 +173,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
               class="mt-1 h-4 w-4 rounded border-[#166534] text-[#166534]"
             />
             <span class="text-sm font-medium text-[#17251B]">
-              I have reviewed my soil and farming information and confirm that the details are correct to the best of my knowledge. Send my verified readings, crop, district, field conditions and input history to Gemini for a fertilizer proposal.
+              I have reviewed my soil and farming information and confirm that the details are correct to the best of my knowledge. Send my verified readings, crop, district, field conditions and input history to an external service for a fertilizer proposal.
             </span>
           </label>
         </div>
@@ -193,7 +193,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
             (click)="confirmAndComplete()"
             class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-60"
           >
-            {{ submitting() ? 'Preparing Your Fertilizer Plan...' : 'Ask Gemini for My Fertilizer Plan' }}
+            {{ submitting() ? 'Preparing Your Fertilizer Plan...' : 'Prepare My Fertilizer Plan' }}
             <app-icon name="chevron-right" sizeClass="h-4 w-4" />
           </button>
         </div>

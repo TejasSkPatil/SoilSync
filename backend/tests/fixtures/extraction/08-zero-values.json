@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "Zn",
+            "numericValue": 0,
+            "originalUnit": "ppm"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "zinc",
+          "value": 0,
+          "unit": "ppm",
+          "verificationStatus": "ambiguous"
+        }
+      ]
+    ]
+  }
+}

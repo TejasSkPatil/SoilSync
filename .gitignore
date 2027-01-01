@@ -5,6 +5,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+.envv
+/work.md
 
 # Python virtual environments & cache
 venv/
@@ -38,6 +40,11 @@ ml-model/models/*.h5
 ml-model/models/*.onnx
 *.pkl
 *.joblib
+ocr-service/models/
+ocr-service/.venv/
+ocr-service/tests/fixtures/*.pdf
+ocr-service/tests/fixtures/*.png
+ocr-service/tests/fixtures/*.txt
 
 # Private datasets
 ml-model/datasets/*.csv

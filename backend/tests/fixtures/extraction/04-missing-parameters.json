@@ -1,0 +1,43 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "pH",
+            "numericValue": 6.7,
+            "originalUnit": null
+          },
+          {
+            "originalLabel": "N",
+            "numericValue": null,
+            "originalUnit": null
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "ph",
+          "value": 6.7,
+          "unit": "pH",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "nitrogen",
+          "value": null,
+          "unit": null,
+          "verificationStatus": "missing"
+        }
+      ]
+    ]
+  }
+}

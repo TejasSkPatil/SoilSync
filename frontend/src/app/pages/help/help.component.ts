@@ -130,7 +130,7 @@ export class HelpComponent {
       category: 'Privacy and Data Handling',
       question: 'How is my soil report data handled?',
       answer:
-        'Gemini reads uploaded reports. After you confirm, SoilSync sends verified readings and farm details to Gemini for a field proposal. SoilSync stores the analysis temporarily for chat and PDF export. You can save it to your report history.',
+        'SoilSync uses external services to read uploaded reports. After you confirm, it shares your verified readings and farm details to prepare a proposal. SoilSync stores the analysis temporarily for chat and PDF export. You can save it to your report history.',
     },
     {
       category: 'Common Errors',

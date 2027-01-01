@@ -7,6 +7,14 @@
 | `CLIENT_URL` | Allowed CORS origin & CSRF origin check | Required in prod | `http://localhost:4200` | Public HTTPS origin | No | Backend |
 | `MONGODB_URI` | MongoDB Atlas connection string | Required for persistence | `""` | Atlas SRV URI (TLS) | **Yes** | Backend |
 | `GEMINI_API_KEY` | Google Gemini API key (or legacy `Gemini_APi_KEY`) | Optional (fallback exists) | `""` | Secret key if AI enabled | **Yes** | Backend |
+| `SOIL_EXTRACTION_PROVIDER` | Upload extraction provider | Optional | `gemini` | `gemini` or `nvidia` | No | Backend |
+| `NVIDIA_API_KEY` | Hosted inference key | For NVIDIA | Empty | Secret manager | **Yes** | Backend |
+| `NVIDIA_BASE_URL` | Hosted API | Optional | `https://integrate.api.nvidia.com/v1` | Trusted HTTPS endpoint | No | Backend |
+| `NVIDIA_MODEL` | Extraction model | Optional | `nvidia/nemotron-3-ultra-550b-a55b` | Available hosted model | No | Backend |
+| `NVIDIA_TIMEOUT_MS` / `NVIDIA_MAX_RETRIES` / `NVIDIA_MAX_OUTPUT_TOKENS` | Request limits | Optional | 60000 / 2 / 4096 | Tune for provider quota | No | Backend |
+| `OCR_ENABLED` | OCR integration | For NVIDIA uploads | `false` | `true` for NVIDIA | No | Backend |
+| `OCR_SERVICE_URL` | OCR worker | For NVIDIA uploads | `http://localhost:8001` | Internal service URL | No | Backend |
+| `OCR_TIMEOUT_MS` | OCR timeout | Optional | 60000 | Worker time budget | No | Backend |
 | `GEMINI_MODEL` | Gemini model identifier | Optional | `gemini-2.5-flash` | Supported Gemini model | No | Backend |
 | `GEMINI_TIMEOUT_MS` | Gemini request timeout (ms) | Optional | `45000` | `45000` | No | Backend |
 | `GEMINI_MAX_RETRIES` | Bounded Gemini retry attempts | Optional | `2` | `2` | No | Backend |

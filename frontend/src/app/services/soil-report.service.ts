@@ -2,7 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ApiResponse, ExtractionResponseData, SoilParameter } from '../models';
+import {
+  ApiResponse,
+  ExtractionResponseData,
+  SoilParameter,
+  ParameterVerificationStatus,
+} from '../models';
 
 export interface ExtractionProgressEvent {
   stage: 'uploading' | 'processing' | 'done';
@@ -10,7 +15,21 @@ export interface ExtractionProgressEvent {
   response?: ApiResponse<ExtractionResponseData>;
 }
 
-export interface ValidationPayloadItem {
+export interface ValidationPayloadItem extends Pick<
+  SoilParameter,
+  | 'sampleId'
+  | 'readingId'
+  | 'originalLabel'
+  | 'basis'
+  | 'originalBasis'
+  | 'fraction'
+  | 'qualifier'
+  | 'laboratoryStatus'
+  | 'measurementType'
+  | 'sourcePage'
+> {
+  originalValueText?: string | null;
+  evidenceIds?: string[];
   key: string;
   value: number | string | null;
   unit?: string | null;
@@ -20,14 +39,16 @@ export interface ValidationPayloadItem {
 
 export interface ValidationResponseData {
   valid: boolean;
-  parameters: Array<{
-    key: string;
-    value: number | string | null;
-    unit: string | null;
-    verificationStatus: string;
-    warnings: string[];
-    errors: string[];
-  }>;
+  parameters: Array<
+    ValidationPayloadItem & {
+      corrected?: boolean;
+      provenanceTrusted?: false;
+      unit: string | null;
+      verificationStatus: ParameterVerificationStatus;
+      warnings: string[];
+      errors: string[];
+    }
+  >;
   warnings: string[];
   errors: string[];
 }
@@ -39,20 +60,32 @@ export class SoilReportService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl.replace(/\/+$/, '');
 
-  extractReport(file: File, consent: boolean): Observable<ExtractionProgressEvent> {
+  getExtractionProvider() {
+    return this.http
+      .get<ApiResponse<{ name: string; displayName: string }>>(
+        this.baseUrl + '/soil-reports/provider',
+      )
+      .pipe(
+        map((response) => response.data ?? null),
+        catchError(() => of(null)),
+      );
+  }
+
+  extractReport(
+    file: File,
+    consent: boolean,
+    consentProvider?: string,
+  ): Observable<ExtractionProgressEvent> {
     const formData = new FormData();
     formData.append('report', file);
+    if (consentProvider) formData.append('consentProvider', consentProvider);
     formData.append('consent', consent ? 'true' : 'false');
 
     return this.http
-      .post<ApiResponse<ExtractionResponseData>>(
-        `${this.baseUrl}/soil-reports/extract`,
-        formData,
-        {
-          reportProgress: true,
-          observe: 'events',
-        }
-      )
+      .post<ApiResponse<ExtractionResponseData>>(`${this.baseUrl}/soil-reports/extract`, formData, {
+        reportProgress: true,
+        observe: 'events',
+      })
       .pipe(
         map((event): ExtractionProgressEvent => {
           if (event.type === HttpEventType.UploadProgress) {
@@ -84,24 +117,24 @@ export class SoilReportService {
               error: {
                 code: apiError?.code || 'AI_SERVICE_UNAVAILABLE',
                 message:
-                  apiError?.message ||
-                  'AI report reading is temporarily unavailable. You can still enter your soil values manually.',
+                  (typeof apiError?.message === 'string' && !/gemini|nvidia|nemotron/i.test(apiError.message)
+                    ? apiError.message : null) ||
+                  'Report reading is temporarily unavailable. You can still enter your soil values manually.',
                 details: apiError?.details,
               },
             },
           });
-        })
+        }),
       );
   }
 
   validateReviewedParameters(
-    parameters: ValidationPayloadItem[]
+    parameters: ValidationPayloadItem[],
   ): Observable<ApiResponse<ValidationResponseData>> {
     return this.http
-      .post<ApiResponse<ValidationResponseData>>(
-        `${this.baseUrl}/soil-reports/validate`,
-        { parameters }
-      )
+      .post<ApiResponse<ValidationResponseData>>(`${this.baseUrl}/soil-reports/validate`, {
+        parameters,
+      })
       .pipe(
         catchError((err: HttpErrorResponse) => {
           const apiError = err?.error?.error;
@@ -115,7 +148,7 @@ export class SoilReportService {
               details: apiError?.details,
             },
           });
-        })
+        }),
       );
   }
 
@@ -149,6 +182,21 @@ export class SoilReportService {
 
   toValidationPayload(params: SoilParameter[]): ValidationPayloadItem[] {
     return params.map((p) => ({
+      sampleId: p.sampleId,
+      readingId: p.readingId,
+      originalLabel: p.originalLabel,
+      originalValueText:
+        p.measurement.originalValueText === undefined
+          ? p.rawValue
+          : p.measurement.originalValueText,
+      basis: p.basis,
+      originalBasis: p.originalBasis,
+      fraction: p.fraction,
+      qualifier: p.qualifier,
+      laboratoryStatus: p.laboratoryStatus,
+      measurementType: p.measurementType,
+      sourcePage: p.sourcePage,
+      evidenceIds: p.evidence?.map((cell) => cell.evidenceId),
       key: p.key,
       value: p.measurement.value,
       unit: p.measurement.unit,

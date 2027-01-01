@@ -11,12 +11,17 @@ import { IconComponent } from '../icon/icon.component';
     <div
       class="rounded-xl border p-4 transition-colors"
       [class]="containerClasses()"
+      [attr.data-param-key]="parameter().key"
+      [attr.data-reading-id]="parameter().readingId || parameter().key"
     >
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <label [for]="'param-' + parameter().key" class="text-sm font-semibold text-[#17251B]">
               {{ parameter().label }}
+              @if (parameter().symbol && parameter().symbol !== parameter().label) {
+                <span class="ml-1 text-xs font-normal text-[#64748B]">({{ parameter().symbol }})</span>
+              }
             </label>
             <span
               class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
@@ -40,14 +45,18 @@ import { IconComponent } from '../icon/icon.component';
           @if (parameter().originalLabel && parameter().originalLabel !== parameter().label) {
             <p class="mt-0.5 text-[11px] text-[#64748B]">
               Report label: "{{ parameter().originalLabel }}"
-              @if (parameter().basis) {
-                &bull; Basis: {{ parameter().basis }}
-              }
             </p>
           }
 
           <p class="mt-0.5 text-xs text-[#64748B]">{{ parameter().helperText }}</p>
 
+          @if (parameter().qualifier || parameter().basis || parameter().fraction) {
+            <p class="text-xs text-slate-600">
+              @if (parameter().qualifier) { Qualifier: {{ parameter().qualifier }} }
+              @if (parameter().basis) { Basis: {{ parameter().basis }} }
+              @if (parameter().fraction && parameter().fraction !== parameter().basis) { ({{ parameter().fraction }}) }
+            </p>
+          }
           @if (parameter().warnings?.length) {
             @for (warn of parameter().warnings; track warn) {
               <p class="mt-1 flex items-center gap-1 text-xs font-medium text-[#92400E]">
@@ -69,6 +78,7 @@ import { IconComponent } from '../icon/icon.component';
             step="any"
             [ngModel]="parameter().measurement.value"
             (ngModelChange)="valueChanged.emit($event)"
+            (focus)="fieldFocused.emit()"
             [placeholder]="placeholder()"
             class="min-h-[44px] w-28 rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
           />
@@ -79,10 +89,36 @@ import { IconComponent } from '../icon/icon.component';
             [attr.aria-label]="parameter().label + ' unit'"
             class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-2.5 text-xs font-medium text-[#17251B] focus:border-[#166534] focus:outline-none"
           >
+            @if (parameter().measurement.unit === null) {
+              <option [ngValue]="null" disabled>{{ parameter().key === 'ph' ? 'Unitless' : 'Select unit' }}</option>
+            }
             @for (u of parameter().allowedUnits; track u) {
               <option [value]="u">{{ u }}</option>
             }
           </select>
+
+          @if (hasSourceEvidence()) {
+            <button
+              type="button"
+              (click)="viewSourceRequested.emit()"
+              class="min-h-[44px] rounded-xl border border-[#166534]/30 bg-[#F0FDF4] px-2.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]"
+              [attr.aria-label]="'View source for ' + parameter().label"
+              title="Highlight original value in document"
+            >
+              View Source
+            </button>
+          }
+
+          @if (parameter().measurement.value !== null) {
+            <button
+              type="button"
+              (click)="clearRequested.emit()"
+              class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-2.5 text-xs font-medium text-[#64748B] hover:bg-gray-50"
+              title="Clear measurement value"
+            >
+              Clear
+            </button>
+          }
 
           @if (showRestore()) {
             <button
@@ -104,15 +140,23 @@ export class SoilParameterFieldComponent {
   readonly placeholder = input('Missing');
   readonly validationError = input<string | null>(null);
   readonly showRestore = input(false);
+  readonly isActive = input(false);
+  readonly hasSourceEvidence = input(false);
 
   readonly valueChanged = output<number | string | null>();
   readonly unitChanged = output<string>();
   readonly restoreRequested = output<void>();
+  readonly clearRequested = output<void>();
+  readonly viewSourceRequested = output<void>();
+  readonly fieldFocused = output<void>();
 
   containerClasses(): string {
     const status = this.parameter().status;
     if (this.validationError() || status === 'invalid') {
       return 'border-[#DC2626]/50 bg-red-50/40';
+    }
+    if (this.isActive()) {
+      return 'border-[#166534] ring-2 ring-[#166534]/20 bg-[#F0FDF4]/60';
     }
     if (status === 'needs_review' || status === 'ambiguous' || status === 'unreadable') {
       return 'border-[#D97706]/50 bg-amber-50/40';

@@ -7,6 +7,6 @@
 - **Resilience:** Configurable timeout (`GEMINI_TIMEOUT_MS=45000`), bounded retries (`GEMINI_MAX_RETRIES=2`) with exponential backoff and jitter, and low-variance temperature (`0.1`).
 - **Prompt & Schema:** Versioned in `backend/src/integrations/gemini/prompts/soil-extraction.prompt.js` (`v1.0`) and `schemas/soil-extraction.schema.js` (`v1.0`).
 
-## Extraction Evaluation Status
-- **Mocked Automated Evaluation:** Verified via `backend/tests/soil-report.test.js` (17 tests covering valid PDF/PNG, multi-sample separation, alias resolution, unit normalization, inequality qualifiers, unsupported documents, malformed provider JSON, and rate-limit/timeout error mapping).
-- **Live Gemini Evaluation:** Not executed in this local environment because `GEMINI_API_KEY` / `Gemini_APi_KEY` is unset. Run `POST /api/soil-reports/extract` with a synthetic soil report once a valid API key is configured in the environment.
+## Extraction evaluation status
+
+The [Phase 12.1 regression matrix](../testing/regression-test-matrix.md) records the mocked upload and mapping results. The [chemical inventory](../testing/extraction-baseline.md) documents current field coverage and losses. Live provider accuracy remains unmeasured. Automated tests use synthetic inputs and mocked provider calls.

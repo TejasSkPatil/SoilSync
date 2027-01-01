@@ -1,0 +1,54 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "mr",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "सामू",
+            "numericValue": 6.7,
+            "originalUnit": null
+          },
+          {
+            "originalLabel": "स्फुरद",
+            "numericValue": 12,
+            "originalUnit": "kg/ha"
+          },
+          {
+            "originalLabel": "पालाश",
+            "numericValue": 90,
+            "originalUnit": "kg/ha"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "ph",
+          "value": 6.7,
+          "unit": "pH",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "phosphorus",
+          "value": 12,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified"
+        },
+        {
+          "key": "potassium",
+          "value": 90,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified"
+        }
+      ]
+    ]
+  }
+}

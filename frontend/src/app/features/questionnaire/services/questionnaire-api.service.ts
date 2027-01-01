@@ -16,6 +16,7 @@ export interface SoilContextPayload {
     value: number | string | null;
     unit: string | null;
     basis?: string | null;
+    fraction?: string | null;
     qualifier?: string | null;
     laboratoryStatus?: string | null;
     verificationStatus: string;
@@ -39,6 +40,7 @@ export class QuestionnaireApiService {
           value: p.measurement.value,
           unit: p.measurement.unit ?? null,
           basis: p.basis,
+          fraction: p.fraction,
           qualifier: p.qualifier,
           laboratoryStatus: p.laboratoryStatus,
           verificationStatus: p.status,

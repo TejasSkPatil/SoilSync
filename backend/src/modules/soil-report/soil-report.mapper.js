@@ -1,149 +1,182 @@
 import {
-  CORE_SOIL_PARAMETER_KEYS,
-  EXTRACTION_STATUS,
-  VERIFICATION_STATUS,
+  EXTRACTION_STATUS as status,
+  VERIFICATION_STATUS as verification,
+  getMissingParameters,
   normalizeUnit,
   resolveSoilParameterDefinition,
 } from './soil-report.constants.js';
 import { validateMeasurementValue } from './soil-report.validation.js';
 
-export function mapGeminiExtractionToResponse(validatedGemini) {
-  const isUnsupported = validatedGemini.documentType === 'unsupported_document';
+function readingRole(row) {
+  const type = row.measurementType?.trim().toLowerCase();
+  if (
+    type &&
+    !['measured', 'measurement', 'result', 'available', 'total', 'exchangeable'].includes(type)
+  )
+    return type;
+  if (/\b(recommended|recommendation|dose|fertili[sz]er|dap|urea|mop)\b/i.test(row.originalLabel))
+    return 'recommended';
+  if (/\b(reference|range|normal range)\b/i.test(row.originalLabel)) return 'reference';
+  return 'measured';
+}
 
-  if (isUnsupported) {
-    return {
-      documentType: 'unsupported_document',
-      language: validatedGemini.language ?? null,
-      extractionStatus: EXTRACTION_STATUS.UNSUPPORTED,
-      reportMetadata: {
-        sampleDate: null,
-        reportDate: null,
-        laboratoryName: null,
-        testingMethod: null,
-        samplingDepth: null,
-        cropMentioned: null,
-      },
-      samples: [],
-    };
+function chemicalBasis(row) {
+  const label = row.originalLabel.toLowerCase();
+  const notation = [label, row.key, row.basis].join(' ');
+  const oxide = /p(?:2o5|₂o₅)/i.test(notation)
+    ? 'P2O5'
+    : /k(?:2o|₂o)/i.test(notation)
+      ? 'K2O'
+      : null;
+  const fraction =
+    /\b(total|available|exchangeable)\b/.exec(label)?.[1] ??
+    /^(total|available|exchangeable)$/i.exec(row.measurementType ?? '')?.[1].toLowerCase() ??
+    /^(total|available|exchangeable)$/i.exec(row.basis ?? '')?.[1].toLowerCase() ??
+    null;
+  return { basis: oxide ?? row.basis ?? fraction, fraction, originalBasis: row.basis ?? null };
+}
+
+function mapReading(row, sampleId, position, seen) {
+  const measurementType = readingRole(row);
+  const def = resolveSoilParameterDefinition(row.key, row.originalLabel);
+  const key = def?.key ?? row.originalLabel.trim().toLowerCase().replace(/\s+/g, '_');
+
+  const originalUnit = row.originalUnit ?? null;
+  const unitInfo = normalizeUnit(originalUnit);
+  const { unit } = unitInfo;
+  const { basis, fraction, originalBasis } = chemicalBasis(row);
+  const incompatibleBasis =
+    ['P2O5', 'K2O', 'P', 'K', 'N', 'OC', 'OM'].includes(basis) &&
+    !def?.supportedBases.includes(basis);
+  const additional = !def || measurementType !== 'measured' || incompatibleBasis;
+  const qualifier = row.qualifier ?? row.rawValue?.trim().match(/^(?:<=|>=|[<>≤≥])/)?.[0] ?? null;
+  const raw = row.rawValue?.trim();
+  const numericText =
+    qualifier && raw?.startsWith(qualifier) ? raw.slice(qualifier.length).trim() : raw;
+  const value = row.numericValue ?? (numericText || null);
+  const check = validateMeasurementValue(key, value, originalUnit, def, unitInfo);
+  const warnings = [...check.warnings, ...check.errors];
+  if (additional)
+    warnings.push('Unrecognized, incompatible or non-measurement row excluded from soil readings.');
+  if (row.unreadableOrAmbiguous) warnings.push('Check this unclear reading against the report.');
+  if (!additional && seen.has(key)) {
+    const message = 'Duplicate measurement in this sample. Confirm the intended reading.';
+    warnings.push(message);
+    const first = seen.get(key);
+    if (!first.warnings.includes(message)) first.warnings.push(message);
   }
-
-  let hasAnyWarningOrAmbiguous = false;
-  let totalDetected = 0;
-
-  const samples = (validatedGemini.samples || []).map((rawSample, idx) => {
-    const seenKeys = new Set();
-    const mappedParameters = [];
-    const sampleWarnings = [];
-
-    for (const rawParam of rawSample.parameters || []) {
-      const def = resolveSoilParameterDefinition(rawParam.key, rawParam.originalLabel);
-      const key = def ? def.key : (rawParam.key || rawParam.originalLabel).toLowerCase().replace(/\s+/g, '_');
-      const displayName = def ? def.displayName : rawParam.originalLabel;
-
-      const { unit, isKnown: unitIsKnown } = normalizeUnit(rawParam.originalUnit);
-      const value =
-        rawParam.numericValue !== undefined && rawParam.numericValue !== null
-          ? rawParam.numericValue
-          : rawParam.rawValue ?? null;
-
-      const warnings = [];
-      let verificationStatus = VERIFICATION_STATUS.UNVERIFIED;
-
-      if (rawParam.unreadableOrAmbiguous) {
-        verificationStatus = VERIFICATION_STATUS.AMBIGUOUS;
-        warnings.push('Value was flagged as ambiguous or difficult to read; please verify against your report.');
-      }
-
-      if (value === null || value === '') {
-        verificationStatus = VERIFICATION_STATUS.MISSING;
-        warnings.push('This measurement was not found or could not be read.');
-      } else {
-        const valCheck = validateMeasurementValue(key, value, rawParam.originalUnit);
-        if (!valCheck.valid) {
-          verificationStatus = VERIFICATION_STATUS.INVALID;
-          warnings.push(...valCheck.errors);
-        } else if (valCheck.warnings.length > 0 || (rawParam.originalUnit && !unitIsKnown)) {
-          if (verificationStatus === VERIFICATION_STATUS.UNVERIFIED) {
-            verificationStatus = VERIFICATION_STATUS.AMBIGUOUS;
-          }
-          warnings.push(...valCheck.warnings);
-        }
-      }
-
-      if (seenKeys.has(key)) {
-        warnings.push('Duplicate measurement detected for this parameter in the same sample.');
-        if (verificationStatus === VERIFICATION_STATUS.UNVERIFIED) {
-          verificationStatus = VERIFICATION_STATUS.AMBIGUOUS;
-        }
-      }
-      seenKeys.add(key);
-
-      if (warnings.length > 0) {
-        hasAnyWarningOrAmbiguous = true;
-      }
-      if (value !== null && value !== '') {
-        totalDetected++;
-      }
-
-      mappedParameters.push({
-        key,
-        displayName,
-        originalLabel: rawParam.originalLabel,
-        rawValue: rawParam.rawValue ?? (value !== null ? String(value) : null),
-        value,
-        unit: key === 'ph' && !unit ? 'pH' : unit,
-        originalUnit: rawParam.originalUnit ?? null,
-        basis: rawParam.basis ?? null,
-        measurementType: rawParam.measurementType ?? 'measured',
-        qualifier: rawParam.qualifier ?? null,
-        laboratoryStatus: rawParam.laboratoryStatus ?? null,
-        sourcePage: rawParam.sourcePage ?? null,
-        source: 'gemini',
-        verificationStatus,
-        warnings,
-      });
-    }
-
-    const missingParameters = CORE_SOIL_PARAMETER_KEYS.filter((k) => !seenKeys.has(k));
-    if (samplesNeedReview(mappedParameters, missingParameters)) {
-      sampleWarnings.push('Some core soil parameters are missing or require your review.');
-    }
-
-    return {
-      sampleIndex: rawSample.sampleIndex || idx + 1,
-      sampleLabel: rawSample.sampleLabel ?? `Sample ${idx + 1}`,
-      parameters: mappedParameters,
-      missingParameters,
-      warnings: sampleWarnings,
-    };
-  });
-
-  let extractionStatus = EXTRACTION_STATUS.EXTRACTED;
-  if (totalDetected === 0) {
-    extractionStatus = EXTRACTION_STATUS.FAILED;
-  } else if (hasAnyWarningOrAmbiguous || samples.some((s) => s.missingParameters.length > 0)) {
-    extractionStatus = EXTRACTION_STATUS.NEEDS_REVIEW;
+  if (fraction === 'total')
+    warnings.push('Total nutrient content differs from available nutrient content.');
+  if (originalBasis && basis !== originalBasis && originalBasis !== fraction) {
+    warnings.push('Check conflicting chemical basis information.');
   }
-
-  return {
-    documentType: validatedGemini.documentType || 'soil_test_report',
-    language: validatedGemini.language ?? null,
-    extractionStatus,
-    reportMetadata: {
-      sampleDate: validatedGemini.reportMetadata?.sampleDate ?? null,
-      reportDate: validatedGemini.reportMetadata?.reportDate ?? null,
-      laboratoryName: validatedGemini.reportMetadata?.laboratoryName ?? null,
-      testingMethod: validatedGemini.reportMetadata?.testingMethod ?? null,
-      samplingDepth: validatedGemini.reportMetadata?.samplingDepth ?? null,
-      cropMentioned: validatedGemini.reportMetadata?.cropMentioned ?? null,
+  const verificationStatus =
+    value === null
+      ? verification.MISSING
+      : !check.valid
+        ? verification.INVALID
+        : warnings.length
+          ? verification.AMBIGUOUS
+          : verification.UNVERIFIED;
+  if (value === null) warnings.push('This measurement was not found or could not be read.');
+  const originalValue =
+    def?.isNumeric && value !== null && check.valid ? Number(value) : (row.numericValue ?? null);
+  const parameter = {
+    sampleId,
+    readingId: sampleId + '-reading-' + position,
+    key,
+    displayName: fraction === 'total' ? row.originalLabel : (def?.displayName ?? row.originalLabel),
+    symbol: def?.symbol ?? null,
+    originalLabel: row.originalLabel,
+    rawValue: row.rawValue ?? (value === null ? null : String(value)),
+    value,
+    unit: key === 'ph' && !unit ? 'pH' : unit,
+    originalUnit,
+    basis,
+    fraction,
+    originalBasis,
+    measurementType,
+    qualifier,
+    measurement: {
+      value: originalValue,
+      unit,
+      originalValue,
+      originalValueText: row.rawValue ?? null,
+      originalUnit,
+      basis,
+      fraction,
+      qualifier,
     },
-    samples,
+    laboratoryStatus: row.laboratoryStatus ?? null,
+    sourcePage: row.sourcePage ?? null,
+    source: 'provider_extracted',
+    confidence: row.confidence ?? null,
+    mappingConfidence: null,
+    evidence: row.evidence ?? [],
+    verificationStatus,
+    warnings,
+  };
+  if (!additional && !seen.has(key)) seen.set(key, parameter);
+  return { additional, parameter };
+}
+
+function mapSample(sample, index) {
+  const sampleIndex = sample.sampleIndex ?? index + 1;
+  const sampleId = 'sample-' + sampleIndex;
+  const seen = new Map();
+  const parameters = [],
+    additionalParameters = [];
+  for (const [i, row] of sample.parameters.entries()) {
+    const { additional, parameter } = mapReading(row, sampleId, i + 1, seen);
+    (additional ? additionalParameters : parameters).push(parameter);
+  }
+  const missingParameters = getMissingParameters(parameters);
+  const warnings = [];
+  if (missingParameters.length || parameters.some((p) => p.warnings.length))
+    warnings.push('Some soil readings are missing or require review.');
+  if (additionalParameters.length)
+    warnings.push('Additional rows were excluded from the measured values.');
+  return {
+    sampleId,
+    sampleIndex,
+    sampleLabel: sample.sampleLabel ?? 'Sample ' + sampleIndex,
+    parameters,
+    additionalParameters,
+    missingParameters,
+    warnings,
   };
 }
 
-function samplesNeedReview(parameters, missingParameters) {
-  return (
-    missingParameters.length > 0 ||
-    parameters.some((p) => p.verificationStatus !== VERIFICATION_STATUS.UNVERIFIED)
-  );
+export function mapExtractionResult(data, warnings = []) {
+  const unsupported = data.documentType === 'unsupported_document';
+  const samples = unsupported ? [] : data.samples.map(mapSample);
+  const detected = samples.some((s) => s.parameters.some((p) => p.value !== null));
+  const extractionStatus = unsupported
+    ? status.UNSUPPORTED
+    : !detected
+      ? status.FAILED
+      : warnings.length || samples.some((s) => s.warnings.length)
+        ? status.NEEDS_REVIEW
+        : status.EXTRACTED;
+  return {
+    schemaVersion: '2.0',
+    documentType: data.documentType,
+    language: data.language ?? null,
+    extractionStatus,
+    warnings,
+    samples,
+    reportMetadata: {
+      sampleDate: null,
+      reportDate: null,
+      laboratoryName: null,
+      reportNumber: null,
+      testingMethod: null,
+      samplingDepth: null,
+      cropMentioned: null,
+      ...data.reportMetadata,
+    },
+  };
 }
+
+// Compatibility for existing mapper consumers.
+export { mapExtractionResult as mapGeminiExtractionToResponse };

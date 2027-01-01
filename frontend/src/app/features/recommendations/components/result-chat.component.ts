@@ -19,15 +19,15 @@ import { RecommendationApiService } from '../services/recommendation-api.service
         </label>
       </div>
       <p class="mt-1 text-sm text-slate-700">
-        Gemini uses this analysis and your last four exchanges on this page.
+        SoilSync uses this analysis and your last four exchanges on this page.
         Leave out personal details.
       </p>
       <div aria-live="polite" class="text-sm [overflow-wrap:anywhere]">
         @for (turn of turns(); track $index) {
           <p class="ml-auto mt-4 w-fit max-w-[90%] rounded-xl bg-green-800 px-4 py-3 text-white">{{ turn.question }}</p>
-          <p class="mt-2 whitespace-pre-line rounded-xl bg-white p-4 text-slate-800"><strong class="mb-1 block text-green-800">Gemini</strong>{{ turn.answer }}</p>
+          <p class="mt-2 whitespace-pre-line rounded-xl bg-white p-4 text-slate-800"><strong class="mb-1 block text-green-800">SoilSync</strong>{{ turn.answer }}</p>
         }
-        @if (busy()) { <p class="mt-3 text-green-900">Gemini is reviewing your soil report…</p> }
+        @if (busy()) { <p class="mt-3 text-green-900">Thinking…</p> }
         @if (error()) { <p role="alert" class="mt-3 text-amber-900">{{ error() }}</p> }
       </div>
       <div class="mt-4 flex flex-wrap gap-2">
@@ -39,7 +39,7 @@ import { RecommendationApiService } from '../services/recommendation-api.service
       <form (submit)="$event.preventDefault(); ask(box)" class="mt-3 flex flex-col gap-2 sm:flex-row">
         <input #box maxlength="500" required [disabled]="busy()" aria-label="Question about your soil"
           placeholder="Ask about a reading or warning…" class="min-w-0 flex-1 rounded-xl border border-green-200 bg-white p-3 text-base" />
-        <button [disabled]="busy()" type="submit" class="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white disabled:opacity-60">Ask Gemini</button>
+        <button [disabled]="busy()" type="submit" class="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white disabled:opacity-60">Ask SoilSync</button>
       </form>
     </section>
   `,
@@ -73,7 +73,7 @@ export class ResultChatComponent {
         this.busy.set(false);
         const code = err.error?.error?.code;
         if (code === 'CHAT_DISABLED') {
-          this.error.set('Gemini is not configured on this server. Your soil results are still available below.');
+          this.error.set('Chat is not configured. You can still review your soil results.');
         } else if ([401, 404, 410].includes(err.status)) {
           this.error.set('This analysis session is unavailable. Please run the analysis again.');
         } else if (err.status === 429) {
@@ -81,7 +81,7 @@ export class ResultChatComponent {
         } else if (code === 'CHAT_INVALID_REPLY') {
           this.error.set('We could not verify the reply. Try asking about a specific soil reading.');
         } else {
-          this.error.set('Gemini could not answer right now. Please try again later.');
+          this.error.set('Chat is temporarily unavailable. Please try again later.');
         }
       },
     });

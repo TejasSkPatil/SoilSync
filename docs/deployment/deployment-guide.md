@@ -1,41 +1,17 @@
-# SoilSync Deployment Guide
+# Deployment & Backup Guide (Phase 12.8)
 
-## 1. Architecture Overview
+## Service Topology
 
-SoilSync is packaged for a **same-origin** deployment topology:
+| Service | Runtime | Port | Notes |
+| --- | --- | ---: | --- |
+| `frontend` | Angular 22 static build (Nginx in Docker) | `4200` | Bundles `pdfjs-dist` worker locally |
+| `backend` | Node.js 22 Express API | `5000` | Orchestrates auth, validation, Gemini, NVIDIA, OCR, ML, PDF |
+| `ocr-service` | Python 3.11 FastAPI (`PaddleOCR`, `pdfplumber`) | `8001` | Opt-in Docker profile `ocr`; CPU-intensive (requires >= 2 GB RAM) |
+| `ml-service` | Python 3.11 FastAPI | `8000` | Currently `model_status="not_trained"` |
+| `mongo` | MongoDB 7 (or MongoDB Atlas) | `27017` | Optional `local-db` profile in `compose.yaml` |
 
-```mermaid
-flowchart LR
-    B["Browser (HTTPS)"] -->|"Port 80/443"| NGX["Nginx + Angular SPA (frontend/Dockerfile)"]
-    NGX -->|"/api/*"| BE["Express API (backend/Dockerfile:5000)"]
-    BE -->|"Internal HTTP"| ML["FastAPI ML (ml-model/Dockerfile:8000)"]
-    BE -->|"TLS"| MDB[("MongoDB Atlas")]
-    BE -->|"HTTPS"| GEM["Google Gemini API"]
-```
+## Hosting Tiers & Constraints
 
-Using Nginx as a same-origin `/api/*` reverse proxy ensures HTTP-only `soilsync_sid` cookies, CSRF origin validation, and PDF downloads work seamlessly without cross-domain cookie issues.
-
-## 2. Local Docker Compose Deployment
-
-1. Copy `.env.example` to `.env` and set `MONGODB_URI` (or use `--profile local-db` for local MongoDB) and `GEMINI_API_KEY` (optional).
-2. Validate and build containers:
-   ```bash
-   docker compose config --quiet
-   docker compose build
-   docker compose up -d
-   ```
-   To include a local MongoDB container:
-   ```bash
-   MONGODB_URI=mongodb://mongo:27017/soilsync docker compose --profile local-db up -d
-   ```
-3. Run smoke tests:
-   ```bash
-   SOILSYNC_BASE_URL=http://localhost:4200 node scripts/deployment/smoke-test.mjs
-   ```
-
-## 3. Cloud Hosting Prerequisites (Phase 10 External Blockers)
-
-- **MongoDB Atlas:** Provision an Atlas cluster, create a least-privilege database user, configure network access, and set `MONGODB_URI`.
-- **Gemini API:** Provision a `GEMINI_API_KEY` in Google AI Studio / Google Cloud and set it in backend environment secrets.
-- **HTTPS & Domain:** Terminate TLS at the cloud load balancer/reverse proxy (`NODE_ENV=production` enables `Secure` cookies) and set `CLIENT_URL` to the exact `https://` origin.
-- **Agronomist Sign-Off:** Regional guidelines (`maharashtra-maize-mpkv-v1`, `maharashtra-wheat-mpkv-v1`) remain `pending_review` until signed off by a qualified agronomist.
+1. **Local Development**: Run `docker compose up` (with `--profile ocr --profile local-db` when testing OCR + local MongoDB) or start each service directly.
+2. **Low-Cost / Demo Hosting**: Free-tier PaaS containers (e.g., 512 MB RAM) **cannot reliably run PaddleOCR** alongside Node/Python runtimes; disable `OCR_ENABLED=false` and `SOIL_EXTRACTION_PROVIDER=gemini` on constrained instances, or host `ocr-service` on a >= 2 GB RAM container.
+3. **Production Prerequisites**: Managed MongoDB Atlas with automated snapshots (`mongodump` / Atlas continuous backup), HTTPS termination, secret manager injection for `MONGODB_URI`, `GEMINI_API_KEY`, and `NVIDIA_API_KEY`.

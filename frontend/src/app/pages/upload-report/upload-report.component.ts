@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -163,7 +164,13 @@ import { IconComponent, ProgressStepperComponent } from '../../shared';
         <!-- User Consent & Privacy Notice -->
         <div class="mt-6 rounded-2xl border border-[#2563EB]/25 bg-blue-50/70 p-4 sm:p-5">
           <p class="text-xs leading-relaxed text-[#17251B] sm:text-sm">
-            Your soil report will be processed using Google Gemini to extract soil measurements.
+            @if (provider()) {
+              An external service will extract measurements from your soil report.
+            } @else if (provider() === null) {
+              Report processing is unavailable. Reload to retry or enter measurements manually.
+            } @else {
+              Checking the report processor…
+            }
             Please remove personal information that is not required for analysis.
           </p>
 
@@ -175,9 +182,14 @@ import { IconComponent, ProgressStepperComponent } from '../../shared';
             {{ showPrivacyDetails() ? 'Hide privacy details' : 'How your document is handled' }}
           </button>
 
-          @if (showPrivacyDetails()) {
+          @if (showPrivacyDetails() && provider()) {
             <p class="mt-2 text-xs leading-relaxed text-[#64748B]">
-              SoilSync sends the selected document securely over HTTPS to our Express backend, which forwards it to Google Gemini strictly to extract soil test measurements. Reports are not permanently stored in MongoDB or browser storage during Phase 4.
+              @if (provider()?.name === 'nvidia') {
+                SoilSync reads the uploaded document in memory, removes unnecessary personal details, and sends structured report text to NVIDIA for measurement extraction. Saving an analysis is a separate step.
+              } @else {
+                SoilSync sends the selected document to Google for measurement extraction.
+                SoilSync processes the upload in memory. Saving an analysis is a separate step.
+              }
             </p>
           }
 
@@ -186,11 +198,11 @@ import { IconComponent, ProgressStepperComponent } from '../../shared';
               type="checkbox"
               [ngModel]="analysisState.consentConfirmed()"
               (ngModelChange)="analysisState.consentConfirmed.set($event)"
-              [disabled]="extracting()"
+              [disabled]="extracting() || !provider()"
               class="mt-0.5 h-4 w-4 rounded border-[#166534] text-[#166534] focus:ring-[#166534]"
             />
             <span class="text-xs font-semibold text-[#17251B] sm:text-sm">
-              I confirm permission to process this soil report with Google Gemini.
+              I agree to share this soil report with an external service for extraction.
             </span>
           </label>
         </div>
@@ -257,6 +269,7 @@ export class UploadReportComponent implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
+  readonly provider = toSignal(this.soilReportService.getExtractionProvider());
   readonly maxSizeMb = environment.maxUploadSizeMb;
   readonly demoEnabled = environment.demoMode;
   readonly isDragging = signal(false);
@@ -269,6 +282,7 @@ export class UploadReportComponent implements OnDestroy {
   private activeExtractionSub: Subscription | null = null;
 
   ngOnDestroy(): void {
+    this.analysisState.consentConfirmed.set(false);
     this.activeExtractionSub?.unsubscribe();
   }
 
@@ -330,9 +344,12 @@ export class UploadReportComponent implements OnDestroy {
       return;
     }
 
-    if (!this.analysisState.consentConfirmed()) {
+    const processor = this.provider();
+    if (!processor || !this.analysisState.consentConfirmed()) {
       this.extractionFailed.set(false);
-      this.validationError.set('Please confirm permission to process your soil report with Google Gemini.');
+      this.validationError.set(
+        'Please confirm permission to share your report with the external service.',
+      );
       return;
     }
 
@@ -342,19 +359,19 @@ export class UploadReportComponent implements OnDestroy {
     this.processingStageLabel.set('Preparing your report');
 
     this.activeExtractionSub = this.soilReportService
-      .extractReport(file, true)
+      .extractReport(file, true, processor.name)
       .subscribe((event) => {
         if (event.stage === 'uploading') {
           this.processingStageLabel.set(
             event.uploadPercent !== undefined
               ? `Uploading document (${event.uploadPercent}%)`
-              : 'Uploading document'
+              : 'Uploading document',
           );
           return;
         }
 
         if (event.stage === 'processing') {
-          this.processingStageLabel.set('Reading soil measurements');
+          this.processingStageLabel.set('Analyzing your soil report…');
           return;
         }
 
@@ -370,7 +387,7 @@ export class UploadReportComponent implements OnDestroy {
             this.extractionFailed.set(true);
             this.validationError.set(
               res?.error?.message ||
-                'AI report reading is temporarily unavailable. You can still enter your soil values manually.'
+                'Report reading is temporarily unavailable. You can still enter your soil values manually.',
             );
           }
         }
