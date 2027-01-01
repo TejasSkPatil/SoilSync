@@ -6,7 +6,7 @@ const userProfileSchema = new mongoose.Schema(
     district: { type: String, trim: true, maxlength: 80, default: null },
     preferredLanguage: {
       type: String,
-      enum: ['en'],
+      enum: ['en', 'hi', 'mr'],
       default: 'en',
     },
     preferredAreaUnit: {

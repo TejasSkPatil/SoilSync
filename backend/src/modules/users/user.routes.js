@@ -23,7 +23,7 @@ const updateProfileSchema = z
     state: z.string().trim().max(80).nullable().optional(),
     district: z.string().trim().max(80).nullable().optional(),
     preferredAreaUnit: z.enum(['acre', 'hectare']).optional(),
-    preferredLanguage: z.enum(['en']).optional(),
+    preferredLanguage: z.enum(['en', 'hi', 'mr']).optional(),
     primaryCrops: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
     emailNotifications: z.boolean().optional(),
   })

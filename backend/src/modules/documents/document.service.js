@@ -2,9 +2,12 @@ import { getOwnedReportDetail } from '../reports/report.service.js';
 import { resolveTrustedAnalysisHandle } from '../reports/services/analysis-handle.service.js';
 import { buildSafePdfFilename } from '../reports/utilities/report-filename.js';
 import { buildVersionsFromSnapshot } from '../reports/report.mapper.js';
+import { resolveLanguageCode } from '../../shared/localization/language.config.js';
+import { getPdfLabels } from '../../shared/localization/pdf-labels.js';
 import { generateSoilReportPdfBuffer } from './providers/pdf.provider.js';
 
-export async function generateSavedReportPdf({ ownerId, reportId }) {
+export async function generateSavedReportPdf({ ownerId, reportId, language = 'en' }) {
+  const lang = resolveLanguageCode(language);
   const report = await getOwnedReportDetail({ ownerId, reportId });
   const buffer = await generateSoilReportPdfBuffer({
     reportId: report.reportId,
@@ -12,6 +15,8 @@ export async function generateSavedReportPdf({ ownerId, reportId }) {
     analyzedAt: report.analyzedAt,
     snapshot: report.snapshot,
     versions: report.versions,
+    language: lang,
+    labels: getPdfLabels(lang),
     isDemo: false,
   });
 
@@ -24,7 +29,8 @@ export async function generateSavedReportPdf({ ownerId, reportId }) {
   return { buffer, filename };
 }
 
-export async function generateAnalysisPdf({ ownerId, analysisId }) {
+export async function generateAnalysisPdf({ ownerId, analysisId, language = 'en' }) {
+  const lang = resolveLanguageCode(language);
   const snapshot = await resolveTrustedAnalysisHandle({ ownerId, analysisId });
   const crop = snapshot?.farmSummary?.crop || 'Soil';
   const analyzedAt = snapshot?.provenance?.calculatedAt || new Date().toISOString();
@@ -36,6 +42,8 @@ export async function generateAnalysisPdf({ ownerId, analysisId }) {
     analyzedAt,
     snapshot,
     versions: buildVersionsFromSnapshot(snapshot),
+    language: lang,
+    labels: getPdfLabels(lang),
     isDemo: false,
   });
 

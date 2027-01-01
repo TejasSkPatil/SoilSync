@@ -1,3 +1,4 @@
+import { translateReport } from './services/report-language.service.js';
 import { askAboutResult } from './services/result-chat.service.js';
 import { envConfig } from '../../config/index.js';
 import { checkMlServiceHealth } from '../../integrations/ml/ml.service.js';
@@ -5,6 +6,14 @@ import { HTTP_STATUS, asyncHandler, sendSuccess } from '../../shared/index.js';
 import { getAgronomyCoverage, validateAgronomyContext } from '../agronomy/agronomy.service.js';
 import { storeTrustedAnalysisHandle } from '../reports/services/analysis-handle.service.js';
 import { generateUnifiedRecommendation } from './recommendation-orchestrator.js';
+
+export const translateReportController = asyncHandler(async (req, res) => {
+  const controller = new AbortController();
+  res.once('close', () => controller.abort());
+  const lines = await translateReport({ ...req.body, ownerId: req.owner.ownerId, signal: controller.signal });
+  res.set('Cache-Control', 'private, no-store');
+  return sendSuccess(res, lines);
+});
 
 export const resultChatController = asyncHandler(async (req, res) => {
   const controller = new AbortController();

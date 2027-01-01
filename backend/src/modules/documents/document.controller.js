@@ -3,9 +3,11 @@ import { generateAnalysisPdf } from './document.service.js';
 
 export const generateAnalysisPdfController = asyncHandler(async (req, res) => {
   const { analysisId } = req.body;
+  const language = req.query?.lang || req.body?.language || 'en';
   const { buffer, filename } = await generateAnalysisPdf({
     ownerId: req.owner.ownerId,
     analysisId,
+    language,
   });
 
   res.setHeader('Content-Type', 'application/pdf');
