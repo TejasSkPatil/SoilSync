@@ -4,10 +4,12 @@ export type AuthStatus =
   | 'authenticated'
   | 'expired';
 
+export type SupportedLanguage = 'en' | 'hi' | 'mr';
+
 export interface UserProfilePreferences {
   state: string | null;
   district: string | null;
-  preferredLanguage: 'en';
+  preferredLanguage: SupportedLanguage;
   preferredAreaUnit: 'acre' | 'hectare';
   primaryCrops: string[];
 }
@@ -20,7 +22,7 @@ export interface AuthenticatedUser {
   hasPassword: boolean;
   googleLinked: boolean;
   preferredAreaUnit: 'acre' | 'hectare';
-  preferredLanguage: 'en';
+  preferredLanguage: SupportedLanguage;
   profile: UserProfilePreferences;
   preferences: {
     emailNotifications: boolean;

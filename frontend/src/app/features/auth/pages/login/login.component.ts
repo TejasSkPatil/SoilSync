@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,20 +8,20 @@ import { ToastService } from '../../../../services';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [LocalizePipe, FormsModule, RouterLink],
   template: `
     <section class="mx-auto max-w-md px-4 py-12 sm:px-6">
       <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
-        <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">SoilSync Account</p>
-        <h1 class="mt-2 font-display text-2xl font-bold text-[#17251B]">Welcome back to SoilSync</h1>
+        <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">{{ 'SoilSync Account' | localize }}</p>
+        <h1 class="mt-2 font-display text-2xl font-bold text-[#17251B]">{{ 'Welcome back to SoilSync' | localize }}</h1>
         <p class="mt-1 text-sm text-[#64748B]">
-          Access your soil reports and personalized farming insights.
+          {{ 'Access your soil reports and personalized farming insights.' | localize }}
         </p>
 
         <form ngNativeValidate (ngSubmit)="submit()" class="mt-6 space-y-4">
           <div>
             <label for="login-email" class="block text-xs font-semibold text-[#17251B]">
-              Email Address
+              {{ 'Email Address' | localize }}
             </label>
             <input
               id="login-email"
@@ -37,10 +38,10 @@ import { ToastService } from '../../../../services';
           <div>
             <div class="flex items-center justify-between">
               <label for="login-password" class="block text-xs font-semibold text-[#17251B]">
-                Password
+                {{ 'Password' | localize }}
               </label>
               <a routerLink="/forgot-password" class="text-xs font-semibold text-[#166534] hover:underline">
-                Forgot password?
+                {{ 'Forgot password?' | localize }}
               </a>
             </div>
             <div class="relative mt-1.5">
@@ -59,7 +60,7 @@ import { ToastService } from '../../../../services';
                 (click)="showPassword.set(!showPassword())"
                 class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-[#64748B] hover:text-[#17251B]"
               >
-                {{ showPassword() ? 'Hide' : 'Show' }}
+                {{ (showPassword() ? 'Hide' : 'Show') | localize }}
               </button>
             </div>
           </div>
@@ -72,12 +73,12 @@ import { ToastService } from '../../../../services';
               (ngModelChange)="rememberMe.set($event)"
               class="h-4 w-4 rounded border-[#E2E8E0] text-[#166534]"
             />
-            Keep me signed in on this device
+            {{ 'Keep me signed in on this device' | localize }}
           </label>
 
           @if (errorMessage()) {
             <div role="alert" class="rounded-xl border border-[#DC2626]/30 bg-red-50 p-3 text-xs text-[#DC2626]">
-              {{ errorMessage() }}
+              {{ errorMessage() | localize }}
             </div>
           }
 
@@ -86,7 +87,7 @@ import { ToastService } from '../../../../services';
             [disabled]="loading()"
             class="min-h-[44px] w-full rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-50"
           >
-            {{ loading() ? 'Signing In...' : 'Sign In' }}
+            {{ (loading() ? 'Signing In...' : 'Sign In') | localize }}
           </button>
         </form>
 
@@ -97,17 +98,17 @@ import { ToastService } from '../../../../services';
               (click)="notifyGoogleSetup()"
               class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
             >
-              Continue with Google
+              {{ 'Continue with Google' | localize }}
             </button>
           } @else {
             <p class="text-center text-[11px] text-[#64748B]">
-              Google Sign-In is disabled until <code>GOOGLE_CLIENT_ID</code> is configured.
+              {{ 'Google Sign-In is disabled until' | localize }} <code>{{ 'GOOGLE_CLIENT_ID' | localize }}</code> {{ 'is configured.' | localize }}
             </p>
           }
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
             <a routerLink="/register" class="font-semibold text-[#166534] hover:underline">
-              Create an account
+              {{ 'Create an account' | localize }}
             </a>
           </div>
         </div>

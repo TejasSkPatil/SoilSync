@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import {
   Component,
   EventEmitter,
@@ -12,6 +13,7 @@ import {
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-pdf-preview-modal',
   standalone: true,
   template: `
@@ -36,21 +38,21 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
                 (click)="downloadClicked.emit()"
                 class="min-h-[40px] rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532D]"
               >
-                Download PDF
+                {{ 'Download PDF' | localize }}
               </button>
               <button
                 type="button"
                 (click)="printPreview()"
                 class="min-h-[40px] rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
               >
-                Print
+                {{ 'Print' | localize }}
               </button>
               <button
                 type="button"
                 (click)="closed.emit()"
                 class="min-h-[40px] rounded-xl border border-[#E2E8E0] bg-white px-3.5 py-2 text-xs font-semibold text-[#64748B] hover:bg-gray-50"
               >
-                Close
+                {{ 'Close' | localize }}
               </button>
             </div>
           </div>
@@ -58,23 +60,23 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           <div class="relative flex-1 bg-slate-100">
             @if (loading) {
               <div class="flex h-full items-center justify-center text-sm font-medium text-[#64748B]">
-                Generating PDF preview...
+                {{ 'Generating PDF preview...' | localize }}
               </div>
             } @else if (errorMessage) {
               <div class="flex h-full flex-col items-center justify-center p-6 text-center">
-                <p class="text-sm font-semibold text-[#DC2626]">{{ errorMessage }}</p>
+                <p class="text-sm font-semibold text-[#DC2626]">{{ errorMessage | localize }}</p>
                 <button
                   type="button"
                   (click)="downloadClicked.emit()"
                   class="mt-4 min-h-[40px] rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Download PDF Instead
+                  {{ 'Download PDF Instead' | localize }}
                 </button>
               </div>
             } @else if (safeUrl()) {
               <iframe
                 [src]="safeUrl()"
-                title="SoilSync PDF Document Preview"
+                title="{{ 'SoilSync PDF Document Preview' | localize }}"
                 class="h-full w-full border-0"
               ></iframe>
             }

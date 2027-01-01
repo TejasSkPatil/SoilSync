@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdditionalParameterItem } from '../../../../models';
@@ -5,16 +6,16 @@ import { AdditionalParameterItem } from '../../../../models';
 @Component({
   selector: 'app-additional-parameters',
   standalone: true,
-  imports: [FormsModule],
+  imports: [LocalizePipe, FormsModule],
   template: `
     <section class="mt-6 rounded-2xl border border-[#E2E8E0] bg-[#F8FAF5] p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-display text-sm font-bold uppercase tracking-wide text-[#17251B]">
-            Additional Laboratory Parameters
+            {{ 'Additional Laboratory Parameters' | localize }}
           </h2>
           <p class="mt-0.5 text-xs text-[#64748B]">
-            Unrecognized or supplementary report parameters are kept for review and excluded from agronomy calculations.
+            {{ 'Unrecognized or supplementary report parameters are kept for review and excluded from agronomy calculations.' | localize }}
           </p>
         </div>
         <button
@@ -22,7 +23,7 @@ import { AdditionalParameterItem } from '../../../../models';
           (click)="showAddForm.set(!showAddForm())"
           class="min-h-[38px] rounded-xl border border-[#166534]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#F0FDF4]"
         >
-          {{ showAddForm() ? 'Cancel' : '+ Add Parameter' }}
+          {{ (showAddForm() ? 'Cancel' : '+ Add Parameter') | localize }}
         </button>
       </div>
 
@@ -33,8 +34,8 @@ import { AdditionalParameterItem } from '../../../../models';
             maxlength="80"
             [ngModel]="newLabel()"
             (ngModelChange)="newLabel.set($event)"
-            placeholder="Parameter name (e.g., Silicon)"
-            aria-label="Additional parameter name"
+            placeholder="{{ 'Parameter name (e.g., Silicon)' | localize }}"
+            aria-label="{{ 'Additional parameter name' | localize }}"
             class="min-h-[40px] rounded-lg border border-[#E2E8E0] px-3 text-xs sm:col-span-5"
           />
           <input
@@ -42,8 +43,8 @@ import { AdditionalParameterItem } from '../../../../models';
             maxlength="40"
             [ngModel]="newValue()"
             (ngModelChange)="newValue.set($event)"
-            placeholder="Value"
-            aria-label="Additional parameter value"
+            placeholder="{{ 'Value' | localize }}"
+            aria-label="{{ 'Additional parameter value' | localize }}"
             class="min-h-[40px] rounded-lg border border-[#E2E8E0] px-3 text-xs sm:col-span-3"
           />
           <input
@@ -51,8 +52,8 @@ import { AdditionalParameterItem } from '../../../../models';
             maxlength="24"
             [ngModel]="newUnit()"
             (ngModelChange)="newUnit.set($event)"
-            placeholder="Unit (e.g., mg/kg)"
-            aria-label="Additional parameter unit"
+            placeholder="{{ 'Unit (e.g., mg/kg)' | localize }}"
+            aria-label="{{ 'Additional parameter unit' | localize }}"
             class="min-h-[40px] rounded-lg border border-[#E2E8E0] px-3 text-xs sm:col-span-2"
           />
           <button
@@ -60,7 +61,7 @@ import { AdditionalParameterItem } from '../../../../models';
             (click)="submitAdd()"
             class="min-h-[40px] rounded-lg bg-[#166534] px-3 text-xs font-semibold text-white hover:bg-[#14532D] sm:col-span-2"
           >
-            Add
+            {{ 'Add' | localize }}
           </button>
         </div>
       }
@@ -75,9 +76,9 @@ import { AdditionalParameterItem } from '../../../../models';
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-[#17251B]">{{ item.originalLabel }}</p>
                 <p class="text-xs text-[#64748B]">
-                  {{ item.value ?? 'Missing' }} {{ item.unit || '' }}
-                  @if (item.sourcePage) { &bull; Page {{ item.sourcePage }} }
-                  @if (item.excluded) { &bull; Excluded }
+                  {{ (item.value ?? 'Missing') | localize }} {{ item.unit || '' }}
+                  @if (item.sourcePage) { {{ '• Page' | localize }} {{ item.sourcePage }} }
+                  @if (item.excluded) { {{ '• Excluded' | localize }} }
                 </p>
               </div>
               <div class="flex shrink-0 gap-2">
@@ -87,7 +88,7 @@ import { AdditionalParameterItem } from '../../../../models';
                     (click)="toggleExclude.emit(item.id)"
                     class="min-h-[36px] rounded-lg border border-[#E2E8E0] px-2.5 text-xs font-medium text-[#64748B] hover:bg-gray-50"
                   >
-                    {{ item.excluded ? 'Include' : 'Exclude' }}
+                    {{ (item.excluded ? 'Include' : 'Exclude') | localize }}
                   </button>
                 } @else {
                   <button
@@ -95,7 +96,7 @@ import { AdditionalParameterItem } from '../../../../models';
                     (click)="removeManual.emit(item.id)"
                     class="min-h-[36px] rounded-lg border border-[#DC2626]/30 px-2.5 text-xs font-medium text-[#DC2626] hover:bg-red-50"
                   >
-                    Remove
+                    {{ 'Remove' | localize }}
                   </button>
                 }
               </div>

@@ -1,10 +1,11 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, EventEmitter, HostListener, Input, OnChanges, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-save-report-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [LocalizePipe, FormsModule],
   template: `
     @if (open) {
       <div
@@ -15,20 +16,19 @@ import { FormsModule } from '@angular/forms';
       >
         <div class="w-full max-w-lg rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-xl">
           <h2 id="save-report-title" class="font-display text-xl font-bold text-[#17251B]">
-            Save Soil Analysis Report
+            {{ 'Save Soil Analysis Report' | localize }}
           </h2>
           <p class="mt-1 text-xs text-[#64748B]">
-            Save an immutable snapshot of this recommendation to your SoilSync history.
+            {{ 'Save an immutable snapshot of this recommendation to your SoilSync history.' | localize }}
           </p>
 
           <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-[#92400E]">
-            Your saved reports are linked to this browser. Clearing your browser cookies or changing
-            devices may prevent you from accessing them. Download a PDF to keep a personal copy.
+            {{ 'Your saved reports are linked to this browser. Clearing your browser cookies or changing devices may prevent you from accessing them. Download a PDF to keep a personal copy.' | localize }}
           </div>
 
           <div class="mt-4">
             <label for="report-title-input" class="block text-xs font-semibold text-[#17251B]">
-              Report Title
+              {{ 'Report Title' | localize }}
             </label>
             <input
               id="report-title-input"
@@ -36,7 +36,7 @@ import { FormsModule } from '@angular/forms';
               maxlength="120"
               [ngModel]="titleInput()"
               (ngModelChange)="titleInput.set($event)"
-              placeholder="e.g., Maize Soil Analysis — Kharif"
+              placeholder="{{ 'e.g., Maize Soil Analysis — Kharif' | localize }}"
               class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] px-3.5 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
             />
           </div>
@@ -49,14 +49,13 @@ import { FormsModule } from '@angular/forms';
               class="mt-0.5 h-4 w-4 rounded border-[#E2E8E0] text-[#166534]"
             />
             <span>
-              I consent to saving this soil analysis snapshot in SoilSync and understand it is linked
-              to this browser session.
+              {{ 'I consent to saving this soil analysis snapshot in SoilSync and understand it is linked to this browser session.' | localize }}
             </span>
           </label>
 
           @if (errorMessage) {
             <div class="mt-4 rounded-xl border border-[#DC2626]/30 bg-red-50 p-3 text-xs text-[#DC2626]">
-              {{ errorMessage }}
+              {{ errorMessage | localize }}
             </div>
           }
 
@@ -67,7 +66,7 @@ import { FormsModule } from '@angular/forms';
               [disabled]="saving"
               class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
             >
-              Cancel
+              {{ 'Cancel' | localize }}
             </button>
             <button
               type="button"
@@ -75,7 +74,7 @@ import { FormsModule } from '@angular/forms';
               [disabled]="saving || !consentChecked() || !titleInput().trim()"
               class="min-h-[44px] rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {{ saving ? 'Saving...' : errorMessage ? 'Retry Save' : 'Save Report' }}
+              {{ (saving ? 'Saving...' : errorMessage ? 'Retry Save' : 'Save Report') | localize }}
             </button>
           </div>
         </div>

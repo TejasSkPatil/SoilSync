@@ -12,3 +12,4 @@ export * from './chart-container/chart-container.component';
 export * from './soil-parameter-field/soil-parameter-field.component';
 export * from './document-viewer/document-viewer.component';
 export * from './source-highlight/source-highlight.component';
+export * from './language-selector/language-selector.component';

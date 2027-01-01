@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,7 +10,7 @@ import { IconComponent } from '../../../../shared';
 @Component({
   selector: 'app-manure-entry',
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [LocalizePipe, FormsModule, IconComponent],
   template: `
     <div class="space-y-4">
       @if (entries().length > 0) {
@@ -17,14 +18,14 @@ import { IconComponent } from '../../../../shared';
           @for (entry of entries(); track $index; let idx = $index) {
             <div class="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8E0] bg-[#F0FDF4] p-3.5 sm:flex-row sm:items-center">
               <div class="text-sm">
-                <p class="font-semibold text-[#166534]">{{ manureLabel(entry.manureType) }}</p>
+                <p class="font-semibold text-[#166534]">{{ manureLabel(entry.manureType) | localize }}</p>
                 <p class="text-xs text-[#64748B]">
-                  {{ entry.quantity ?? '?' }} {{ entry.unit }}
+                  {{ (entry.quantity ?? '?') | localize }} {{ entry.unit | localize }}
                   @if (entry.approximateWeightKg) {
-                    (~{{ entry.approximateWeightKg }} kg)
+                    (~{{ entry.approximateWeightKg }} {{ 'kg)' | localize }}
                   }
                   @if (entry.applicationPeriod) {
-                    &bull; {{ entry.applicationPeriod }}
+                    &bull; {{ entry.applicationPeriod | localize }}
                   }
                 </p>
               </div>
@@ -34,7 +35,7 @@ import { IconComponent } from '../../../../shared';
                 class="inline-flex min-h-[36px] items-center gap-1 self-start rounded-lg border border-[#DC2626]/30 bg-white px-3 py-1 text-xs font-semibold text-[#DC2626] hover:bg-red-50 sm:self-auto"
               >
                 <app-icon name="trash" sizeClass="h-3.5 w-3.5" />
-                Remove
+                {{ 'Remove' | localize }}
               </button>
             </div>
           }
@@ -46,7 +47,7 @@ import { IconComponent } from '../../../../shared';
           <div class="grid gap-3 sm:grid-cols-2">
             <div>
               <label for="manure-type" class="block text-xs font-semibold text-[#17251B]">
-                Manure Type *
+                {{ 'Manure Type *' | localize }}
               </label>
               <select
                 id="manure-type"
@@ -54,16 +55,16 @@ import { IconComponent } from '../../../../shared';
                 (ngModelChange)="patchDraft({ manureType: $event })"
                 class="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
               >
-                <option value="">Select manure type</option>
+                <option value="">{{ 'Select manure type' | localize }}</option>
                 @for (opt of manureOptions(); track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
+                  <option [value]="opt.value">{{ opt.label | localize }}</option>
                 }
               </select>
             </div>
 
             <div>
               <label for="manure-period" class="block text-xs font-semibold text-[#17251B]">
-                Application Timing
+                {{ 'Application Timing' | localize }}
               </label>
               <select
                 id="manure-period"
@@ -71,10 +72,10 @@ import { IconComponent } from '../../../../shared';
                 (ngModelChange)="patchDraft({ applicationPeriod: $event })"
                 class="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
               >
-                <option value="before_sowing">Before sowing</option>
-                <option value="before_sampling">Before soil sampling</option>
-                <option value="after_sampling">After soil sampling</option>
-                <option value="unknown">Not Sure</option>
+                <option value="before_sowing">{{ 'Before sowing' | localize }}</option>
+                <option value="before_sampling">{{ 'Before soil sampling' | localize }}</option>
+                <option value="after_sampling">{{ 'After soil sampling' | localize }}</option>
+                <option value="unknown">{{ 'Not Sure' | localize }}</option>
               </select>
             </div>
           </div>
@@ -82,7 +83,7 @@ import { IconComponent } from '../../../../shared';
           <div class="grid gap-3 sm:grid-cols-2">
             <div>
               <label for="manure-qty" class="block text-xs font-semibold text-[#17251B]">
-                Quantity
+                {{ 'Quantity' | localize }}
               </label>
               <div class="mt-1 flex gap-2">
                 <input
@@ -92,17 +93,17 @@ import { IconComponent } from '../../../../shared';
                   step="any"
                   [ngModel]="draft().quantity"
                   (ngModelChange)="patchDraft({ quantity: $event !== null && $event !== '' ? +$event : null })"
-                  placeholder="e.g. 2"
+                  placeholder="{{ 'e.g. 2' | localize }}"
                   class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
                 />
                 <select
                   [ngModel]="draft().unit"
                   (ngModelChange)="patchDraft({ unit: $event })"
-                  aria-label="Manure quantity unit"
+                  aria-label="{{ 'Manure quantity unit' | localize }}"
                   class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-2.5 text-xs font-medium"
                 >
                   @for (u of unitOptions(); track u) {
-                    <option [value]="u">{{ u }}</option>
+                    <option [value]="u">{{ u | localize }}</option>
                   }
                 </select>
               </div>
@@ -111,7 +112,7 @@ import { IconComponent } from '../../../../shared';
             @if (draft().unit === 'tractor_loads' || draft().unit === 'carts') {
               <div>
                 <label for="manure-approx-kg" class="block text-xs font-semibold text-[#17251B]">
-                  Approx. Total Weight (kg, Optional)
+                  {{ 'Approx. Total Weight (kg, Optional)' | localize }}
                 </label>
                 <input
                   id="manure-approx-kg"
@@ -120,7 +121,7 @@ import { IconComponent } from '../../../../shared';
                   step="any"
                   [ngModel]="draft().approximateWeightKg"
                   (ngModelChange)="patchDraft({ approximateWeightKg: $event !== null && $event !== '' ? +$event : null })"
-                  placeholder="Optional"
+                  placeholder="{{ 'Optional' | localize }}"
                   class="mt-1 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
                 />
               </div>
@@ -128,7 +129,7 @@ import { IconComponent } from '../../../../shared';
           </div>
 
           @if (draftError()) {
-            <p class="text-xs font-semibold text-[#DC2626]">{{ draftError() }}</p>
+            <p class="text-xs font-semibold text-[#DC2626]">{{ draftError() | localize }}</p>
           }
 
           <div class="flex justify-end gap-2">
@@ -138,7 +139,7 @@ import { IconComponent } from '../../../../shared';
                 (click)="showForm.set(false)"
                 class="min-h-[40px] rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-xs font-semibold text-[#17251B]"
               >
-                Cancel
+                {{ 'Cancel' | localize }}
               </button>
             }
             <button
@@ -146,7 +147,7 @@ import { IconComponent } from '../../../../shared';
               (click)="saveDraft()"
               class="min-h-[40px] rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532D]"
             >
-              Save Entry
+              {{ 'Save Entry' | localize }}
             </button>
           </div>
         </div>
@@ -156,7 +157,7 @@ import { IconComponent } from '../../../../shared';
           (click)="openNewDraft()"
           class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-dashed border-[#166534]/50 bg-[#F0FDF4] px-4 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]"
         >
-          + Add Another Organic Input
+          {{ '+ Add Another Organic Input' | localize }}
         </button>
       }
     </div>

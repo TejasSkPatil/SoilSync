@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, computed, input, output } from '@angular/core';
 import { HighlightRegion } from '../../features/soil-report/models/document-viewer.model';
 import {
@@ -13,6 +14,7 @@ export interface RenderedHighlightItem {
 }
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-source-highlight',
   standalone: true,
   template: `
@@ -22,7 +24,7 @@ export interface RenderedHighlightItem {
         [attr.width]="viewportWidth()"
         [attr.height]="viewportHeight()"
         [attr.viewBox]="'0 0 ' + viewportWidth() + ' ' + viewportHeight()"
-        aria-label="Document measurement highlights"
+        aria-label="{{ 'Document measurement highlights' | localize }}"
       >
         @for (item of renderedItems(); track item.region.id) {
           <g

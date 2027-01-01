@@ -1,10 +1,11 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-brand-logo',
   standalone: true,
-  imports: [RouterLink],
+  imports: [LocalizePipe, RouterLink],
   template: `
     <a
       routerLink="/"
@@ -33,7 +34,7 @@ import { RouterLink } from '@angular/router';
         </span>
         @if (showSubtitle()) {
           <span class="text-[11px] font-medium text-[#92400E]">
-            {{ subtitle() }}
+            {{ subtitle() | localize }}
           </span>
         }
       </div>

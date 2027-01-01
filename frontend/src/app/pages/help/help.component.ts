@@ -1,4 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { LanguageService } from '../../core/i18n/language.service';
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, SectionHeaderComponent } from '../../shared';
 
@@ -11,14 +13,14 @@ interface HelpEntry {
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [FormsModule, SectionHeaderComponent, IconComponent],
+  imports: [LocalizePipe, FormsModule, SectionHeaderComponent, IconComponent],
   template: `
     <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <app-section-header
         align="left"
-        eyebrow="Help &amp; FAQ"
-        title="Farmer Guide &amp; Frequently Asked Questions"
-        subtitle="Simple explanations of soil testing terms, units, and how to use SoilSync."
+        eyebrow="{{ 'Help & FAQ' | localize }}"
+        title="{{ 'Farmer Guide & Frequently Asked Questions' | localize }}"
+        subtitle="{{ 'Simple explanations of soil testing terms, units, and how to use SoilSync.' | localize }}"
       />
 
       <!-- Search & Category Filter -->
@@ -31,20 +33,20 @@ interface HelpEntry {
             type="search"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
-            placeholder="Search topics (e.g., NPK, pH, units, privacy)..."
-            aria-label="Search help topics"
+            placeholder="{{ 'Search topics (e.g., NPK, pH, units, privacy)...' | localize }}"
+            aria-label="{{ 'Search help topics' | localize }}"
             class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white pl-10 pr-4 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
           />
         </div>
         <select
           [ngModel]="selectedCategory()"
           (ngModelChange)="selectedCategory.set($event)"
-          aria-label="Filter by category"
+          aria-label="{{ 'Filter by category' | localize }}"
           class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
         >
-          <option value="All">All Categories</option>
+          <option value="All">{{ 'All Categories' | localize }}</option>
           @for (cat of categories; track cat) {
-            <option [value]="cat">{{ cat }}</option>
+            <option [value]="cat">{{ cat | localize }}</option>
           }
         </select>
       </div>
@@ -57,18 +59,18 @@ interface HelpEntry {
             class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm"
           >
             <span class="inline-block rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
-              {{ item.category }}
+              {{ item.category | localize }}
             </span>
             <h2 class="mt-2 font-display text-base font-bold text-[#17251B] sm:text-lg">
-              {{ item.question }}
+              {{ item.question | localize }}
             </h2>
             <p class="mt-1.5 text-sm leading-relaxed text-[#64748B]">
-              {{ item.answer }}
+              {{ item.answer | localize }}
             </p>
           </article>
         } @empty {
           <div class="rounded-2xl border border-[#E2E8E0] bg-white p-8 text-center text-sm text-[#64748B]">
-            No help topics matched your search. Try clearing the search box or choosing "All Categories".
+            {{ 'No help topics matched your search. Try clearing the search box or choosing &quot;All Categories&quot;.' | localize }}
           </div>
         }
       </div>
@@ -76,6 +78,7 @@ interface HelpEntry {
   `,
 })
 export class HelpComponent {
+  private readonly language = inject(LanguageService);
   readonly searchQuery = signal('');
   readonly selectedCategory = signal('All');
 
@@ -147,6 +150,8 @@ export class HelpComponent {
       const matchesCat = cat === 'All' || item.category === cat;
       const matchesQuery =
         !q ||
+        [item.question, item.answer, item.category].some(text =>
+          this.language.localize(text).toLowerCase().includes(q)) ||
         item.question.toLowerCase().includes(q) ||
         item.answer.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q);

@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, input, output } from '@angular/core';
 import { SoilParameter } from '../../../../models';
 import { SoilParameterFieldComponent } from '../../../../shared';
@@ -5,13 +6,13 @@ import { SoilParameterFieldComponent } from '../../../../shared';
 @Component({
   selector: 'app-parameter-group',
   standalone: true,
-  imports: [SoilParameterFieldComponent],
+  imports: [LocalizePipe, SoilParameterFieldComponent],
   template: `
     @if (parameters().length > 0) {
       <section class="mt-6">
         <div class="mb-3 flex items-center justify-between border-b border-[#E2E8E0] pb-1.5">
           <h2 class="font-display text-sm font-bold uppercase tracking-wide text-[#17251B]">
-            {{ title() }}
+            {{ title() | localize }}
           </h2>
           <span class="text-xs font-medium text-[#64748B]">{{ parameters().length }}</span>
         </div>

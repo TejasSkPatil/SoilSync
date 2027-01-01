@@ -1,9 +1,11 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AdditionalParameterItem, SoilParameter } from '../../models';
 import { SoilReportService, ToastService } from '../../services';
 import { AnalysisStateService } from '../../state/analysis-state.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   DemoBannerComponent,
   DocumentViewerComponent,
@@ -23,7 +25,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
 @Component({
   selector: 'app-verify-report',
   standalone: true,
-  imports: [
+  imports: [LocalizePipe,
     FormsModule,
     RouterLink,
     ProgressStepperComponent,
@@ -34,6 +36,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
     SampleSelectorComponent,
     ParameterGroupComponent,
     AdditionalParametersComponent,
+    TranslatePipe,
   ],
   template: `
     <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -41,7 +44,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
 
       @if (analysisState.isDemoActive()) {
         <app-demo-banner
-          message="You are reviewing an illustrative sample soil report. You can edit values or proceed to see how the workflow operates."
+          message="{{ 'You are reviewing an illustrative sample soil report. You can edit values or proceed to see how the workflow operates.' | localize }}"
         />
       }
 
@@ -56,7 +59,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
                   (click)="previewCollapsed.set(!previewCollapsed())"
                   class="min-h-[36px] rounded-lg border border-[#E2E8E0] bg-white px-3 text-xs font-semibold text-[#166534]"
                 >
-                  {{ previewCollapsed() ? 'Show Original Report' : 'Hide Original Report' }}
+                  {{ (previewCollapsed() ? 'Show Original Report' : 'Hide Original Report') | localize }}
                 </button>
               </div>
               @if (!previewCollapsed()) {
@@ -83,10 +86,10 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
         <div [class]="analysisState.selectedFile() ? 'lg:col-span-7' : 'lg:col-span-12'">
           <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
             <h1 class="font-display text-2xl font-bold text-[#17251B]">
-              Verify Soil Parameters
+              {{ 'verify.title' | t }}
             </h1>
             <p class="mt-1.5 text-sm text-[#64748B]">
-              Review each reading and measurement unit carefully. You can edit any value or restore the original extracted value.
+              {{ 'verify.subtitle' | t }}
             </p>
 
             <!-- Extraction Summary & Filter Tabs -->
@@ -113,13 +116,13 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
                 class="mt-4 flex items-center gap-2 rounded-xl border border-[#DC2626]/30 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]"
               >
                 <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0" />
-                <span>{{ validationError() }}</span>
+                <span>{{ validationError() | localize }}</span>
               </div>
             }
 
             <!-- Categorized Registry-Driven Parameter Groups -->
             <app-parameter-group
-              title="Soil Properties"
+              [title]="'verify.categories.property' | t"
               [parameters]="propertyParams()"
               [changedKeys]="changedKeys()"
               [errorsByKey]="errorsByKey()"
@@ -133,7 +136,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
               (fieldFocused)="onFieldFocused($event)"
             />
             <app-parameter-group
-              title="Primary Nutrients"
+              [title]="'verify.categories.primary' | t"
               [parameters]="primaryParams()"
               [changedKeys]="changedKeys()"
               [errorsByKey]="errorsByKey()"
@@ -147,7 +150,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
               (fieldFocused)="onFieldFocused($event)"
             />
             <app-parameter-group
-              title="Secondary Nutrients"
+              [title]="'verify.categories.secondary' | t"
               [parameters]="secondaryParams()"
               [changedKeys]="changedKeys()"
               [errorsByKey]="errorsByKey()"
@@ -161,7 +164,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
               (fieldFocused)="onFieldFocused($event)"
             />
             <app-parameter-group
-              title="Micronutrients"
+              [title]="'verify.categories.micronutrient' | t"
               [parameters]="micronutrientParams()"
               [changedKeys]="changedKeys()"
               [errorsByKey]="errorsByKey()"
@@ -193,7 +196,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
                   class="mt-1 h-4 w-4 rounded border-[#166534] text-[#166534] focus:ring-[#166534]"
                 />
                 <span class="text-sm font-medium text-[#17251B]">
-                  I have reviewed the soil measurements and their units against my original report.
+                  {{ 'I have reviewed the soil measurements and their units against my original report.' | localize }}
                 </span>
               </label>
             </div>
@@ -205,13 +208,13 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
                   routerLink="/upload"
                   class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2.5 text-sm font-medium text-[#17251B] hover:bg-gray-50"
                 >
-                  Back to Upload
+                  {{ 'Back to Upload' | localize }}
                 </a>
                 <a
                   routerLink="/manual-entry"
                   class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2.5 text-sm font-medium text-[#166534] hover:bg-[#F0FDF4]"
                 >
-                  Enter Missing Values
+                  {{ 'Enter Missing Values' | localize }}
                 </a>
               </div>
 
@@ -221,7 +224,7 @@ import { AdditionalParametersComponent } from '../../features/soil-report/compon
                 (click)="confirmAndContinue()"
                 class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-60"
               >
-                {{ validating() ? 'Validating...' : 'Confirm and Continue' }}
+                {{ (validating() ? 'Validating...' : 'Confirm and Continue') | localize }}
                 <app-icon name="chevron-right" sizeClass="h-4 w-4" />
               </button>
             </div>

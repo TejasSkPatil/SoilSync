@@ -1,26 +1,28 @@
-import { DatePipe } from '@angular/common';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthStateService } from '../../../../core';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { ToastService } from '../../../../services';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [LocalizePipe, LocalDatePipe, FormsModule, RouterLink],
   template: `
     <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">Farmer Profile</p>
-          <h1 class="mt-1 font-display text-2xl font-bold text-[#17251B]">Profile &amp; Preferences</h1>
+          <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">{{ 'Farmer Profile' | localize }}</p>
+          <h1 class="mt-1 font-display text-2xl font-bold text-[#17251B]">{{ 'Profile & Preferences' | localize }}</h1>
         </div>
         <a
           routerLink="/settings"
           class="min-h-[40px] inline-flex items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
         >
-          Account &amp; Security Settings
+          {{ 'Account & Security Settings' | localize }}
         </a>
       </div>
 
@@ -35,7 +37,7 @@ import { ToastService } from '../../../../services';
               <p class="text-xs text-[#64748B]">
                 {{ u.email }}
                 @if (u.createdAt) {
-                  &bull; Joined {{ u.createdAt | date: 'mediumDate' }}
+                  {{ '• Joined' | localize }} {{ u.createdAt | localDate: 'mediumDate' }}
                 }
               </p>
             </div>
@@ -43,7 +45,7 @@ import { ToastService } from '../../../../services';
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="prof-name" class="block text-xs font-semibold text-[#17251B]">Display Name</label>
+              <label for="prof-name" class="block text-xs font-semibold text-[#17251B]">{{ 'Display Name' | localize }}</label>
               <input
                 id="prof-name"
                 name="displayName"
@@ -57,7 +59,7 @@ import { ToastService } from '../../../../services';
             </div>
 
             <div>
-              <label for="prof-unit" class="block text-xs font-semibold text-[#17251B]">Preferred Area Unit</label>
+              <label for="prof-unit" class="block text-xs font-semibold text-[#17251B]">{{ 'Preferred Area Unit' | localize }}</label>
               <select
                 id="prof-unit"
                 name="preferredAreaUnit"
@@ -65,19 +67,19 @@ import { ToastService } from '../../../../services';
                 (ngModelChange)="preferredAreaUnit.set($event)"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
               >
-                <option value="acre">Acre</option>
-                <option value="hectare">Hectare</option>
+                <option value="acre">{{ 'Acre' | localize }}</option>
+                <option value="hectare">{{ 'Hectare' | localize }}</option>
               </select>
             </div>
 
             <div>
-              <label for="prof-state" class="block text-xs font-semibold text-[#17251B]">State</label>
+              <label for="prof-state" class="block text-xs font-semibold text-[#17251B]">{{ 'State' | localize }}</label>
               <input
                 id="prof-state"
                 name="state"
                 type="text"
                 maxlength="80"
-                placeholder="e.g., Maharashtra"
+                placeholder="{{ 'e.g., Maharashtra' | localize }}"
                 [ngModel]="state()"
                 (ngModelChange)="state.set($event)"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] px-3.5 text-sm"
@@ -85,13 +87,13 @@ import { ToastService } from '../../../../services';
             </div>
 
             <div>
-              <label for="prof-district" class="block text-xs font-semibold text-[#17251B]">District</label>
+              <label for="prof-district" class="block text-xs font-semibold text-[#17251B]">{{ 'District' | localize }}</label>
               <input
                 id="prof-district"
                 name="district"
                 type="text"
                 maxlength="80"
-                placeholder="e.g., Pune"
+                placeholder="{{ 'e.g., Pune' | localize }}"
                 [ngModel]="district()"
                 (ngModelChange)="district.set($event)"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] px-3.5 text-sm"
@@ -99,7 +101,7 @@ import { ToastService } from '../../../../services';
             </div>
 
             <div>
-              <label for="prof-lang" class="block text-xs font-semibold text-[#17251B]">Language</label>
+              <label for="prof-lang" class="block text-xs font-semibold text-[#17251B]">{{ 'Language' | localize }}</label>
               <select
                 id="prof-lang"
                 name="preferredLanguage"
@@ -107,7 +109,9 @@ import { ToastService } from '../../../../services';
                 (ngModelChange)="preferredLanguage.set($event)"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
               >
-                <option value="en">English (Marathi &amp; Hindi planned for Phase 12)</option>
+                <option value="en">English</option>
+                <option value="hi">{{ 'हिन्दी (Hindi)' | localize }}</option>
+                <option value="mr">{{ 'मराठी (Marathi)' | localize }}</option>
               </select>
             </div>
           </div>
@@ -118,7 +122,7 @@ import { ToastService } from '../../../../services';
               [disabled]="saving() || !displayName().trim()"
               class="min-h-[44px] rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-50"
             >
-              {{ saving() ? 'Saving...' : 'Save Changes' }}
+              {{ (saving() ? 'Saving...' : 'Save Changes') | localize }}
             </button>
           </div>
         </form>
@@ -129,12 +133,13 @@ import { ToastService } from '../../../../services';
 export class ProfileComponent implements OnInit {
   readonly auth = inject(AuthStateService);
   private readonly toast = inject(ToastService);
+  private readonly languageService = inject(LanguageService);
 
   readonly displayName = signal('');
   readonly state = signal('');
   readonly district = signal('');
   readonly preferredAreaUnit = signal<'acre' | 'hectare'>('acre');
-  readonly preferredLanguage = signal<'en'>('en');
+  readonly preferredLanguage = signal<'en' | 'hi' | 'mr'>('en');
   readonly saving = signal(false);
 
   ngOnInit(): void {
@@ -161,6 +166,7 @@ export class ProfileComponent implements OnInit {
       .subscribe((res) => {
         this.saving.set(false);
         if (res.success) {
+          void this.languageService.setLanguage(this.preferredLanguage(), { explicit: true });
           this.toast.show('Profile preferences updated.', 'success');
         } else {
           this.toast.show(res.error?.message || 'Unable to update profile.', 'warning');

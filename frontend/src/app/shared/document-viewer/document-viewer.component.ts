@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import {
   Component,
   ElementRef,
@@ -21,27 +22,27 @@ const MAX_CANVAS_SIDE = 4096;
 @Component({
   selector: 'app-document-viewer',
   standalone: true,
-  imports: [SourceHighlightComponent],
+  imports: [LocalizePipe, SourceHighlightComponent],
   template: `
     <div class="rounded-2xl border border-[#E2E8E0] bg-white p-4 shadow-sm">
       <!-- Viewer Toolbar -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8E0] pb-3">
         <div class="min-w-0">
           <h2 class="font-display text-sm font-bold text-[#17251B] sm:text-base">
-            Original Report
+            {{ 'Original Report' | localize }}
           </h2>
           @if (file(); as f) {
             <p class="truncate text-xs text-[#64748B]">{{ f.name }}</p>
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Document viewer controls">
+        <div class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="{{ 'Document viewer controls' | localize }}">
           <button
             type="button"
             (click)="zoomOut()"
             [disabled]="zoom() <= minZoom"
-            aria-label="Zoom out"
-            title="Zoom out"
+            aria-label="{{ 'Zoom out' | localize }}"
+            title="{{ 'Zoom out' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-2.5 text-xs font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-40"
           >
             -
@@ -53,8 +54,8 @@ const MAX_CANVAS_SIDE = 4096;
             type="button"
             (click)="zoomIn()"
             [disabled]="zoom() >= maxZoom"
-            aria-label="Zoom in"
-            title="Zoom in"
+            aria-label="{{ 'Zoom in' | localize }}"
+            title="{{ 'Zoom in' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-2.5 text-xs font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-40"
           >
             +
@@ -62,7 +63,7 @@ const MAX_CANVAS_SIDE = 4096;
           <button
             type="button"
             (click)="setZoom(1)"
-            aria-label="Actual size"
+            aria-label="{{ 'Actual size' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-2 text-xs font-medium text-[#17251B] hover:bg-gray-50"
           >
             100%
@@ -70,16 +71,16 @@ const MAX_CANVAS_SIDE = 4096;
           <button
             type="button"
             (click)="rotateClockwise()"
-            aria-label="Rotate clockwise 90 degrees"
+            aria-label="{{ 'Rotate clockwise 90 degrees' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-2 text-xs font-medium text-[#17251B] hover:bg-gray-50"
           >
-            Rotate
+            {{ 'Rotate' | localize }}
           </button>
           <button
             type="button"
             (click)="toggleHighlights()"
             [attr.aria-pressed]="highlightsVisible()"
-            aria-label="Toggle measurement highlights"
+            aria-label="{{ 'Toggle measurement highlights' | localize }}"
             class="min-h-[34px] rounded-lg border px-2 text-xs font-medium"
             [class]="
               highlightsVisible()
@@ -87,15 +88,15 @@ const MAX_CANVAS_SIDE = 4096;
                 : 'border-[#E2E8E0] bg-white text-[#64748B]'
             "
           >
-            {{ highlightsVisible() ? 'Highlights On' : 'Highlights Off' }}
+            {{ (highlightsVisible() ? 'Highlights On' : 'Highlights Off') | localize }}
           </button>
           <button
             type="button"
             (click)="resetView()"
-            aria-label="Reset view"
+            aria-label="{{ 'Reset view' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-2 text-xs font-medium text-[#64748B] hover:bg-gray-50"
           >
-            Reset
+            {{ 'Reset' | localize }}
           </button>
         </div>
       </div>
@@ -107,22 +108,22 @@ const MAX_CANVAS_SIDE = 4096;
             type="button"
             (click)="goToPage(pageNumber() - 1)"
             [disabled]="pageNumber() <= 1"
-            aria-label="Previous page"
+            aria-label="{{ 'Previous page' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-3 font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-40"
           >
-            Previous
+            {{ 'Previous' | localize }}
           </button>
           <span class="font-semibold text-[#17251B]">
-            Page {{ pageNumber() }} of {{ totalPages() }}
+            {{ 'Page' | localize }} {{ pageNumber() }} {{ 'of' | localize }} {{ totalPages() }}
           </span>
           <button
             type="button"
             (click)="goToPage(pageNumber() + 1)"
             [disabled]="pageNumber() >= totalPages()"
-            aria-label="Next page"
+            aria-label="{{ 'Next page' | localize }}"
             class="min-h-[34px] rounded-lg border border-[#E2E8E0] px-3 font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-40"
           >
-            Next
+            {{ 'Next' | localize }}
           </button>
         </div>
       }
@@ -134,21 +135,21 @@ const MAX_CANVAS_SIDE = 4096;
       >
         @if (!file()) {
           <div class="flex flex-col items-center justify-center p-8 text-center">
-            <p class="text-sm font-semibold text-[#17251B]">Original document unavailable</p>
+            <p class="text-sm font-semibold text-[#17251B]">{{ 'Original document unavailable' | localize }}</p>
             <p class="mt-1 text-xs text-[#64748B]">
-              You can still review, edit, and confirm all extracted soil measurements.
+              {{ 'You can still review, edit, and confirm all extracted soil measurements.' | localize }}
             </p>
           </div>
         } @else if (renderError()) {
           <div role="alert" class="flex flex-col items-center justify-center p-8 text-center">
             <p class="text-sm font-semibold text-[#DC2626]">
-              We couldn't display this document. You can still review and edit the extracted measurements.
+              {{ 'We couldn\\'t display this document. You can still review and edit the extracted measurements.' | localize }}
             </p>
-            <p class="mt-1 text-xs text-[#64748B]">{{ renderError() }}</p>
+            <p class="mt-1 text-xs text-[#64748B]">{{ renderError() | localize }}</p>
           </div>
         } @else {
           @if (loadingPage()) {
-            <p class="mb-2 text-center text-xs font-medium text-[#64748B]">Loading page {{ pageNumber() }}...</p>
+            <p class="mb-2 text-center text-xs font-medium text-[#64748B]">{{ 'Loading page' | localize }} {{ pageNumber() }}...</p>
           }
 
           <div
@@ -162,7 +163,7 @@ const MAX_CANVAS_SIDE = 4096;
               <img
                 #imageEl
                 [src]="previewUrl()!"
-                [alt]="'Soil report ' + (file()?.name || 'image')"
+                [alt]="('Soil report ' + (file()?.name || 'image')) | localize"
                 (load)="onImageLoad()"
                 (error)="onImageError()"
                 class="block max-w-none select-none"

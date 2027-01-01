@@ -1,7 +1,9 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, inject } from '@angular/core';
 import { ToastService } from '../../services/toast.service';
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-toast-container',
   standalone: true,
   template: `
@@ -14,12 +16,12 @@ import { ToastService } from '../../services/toast.service';
           class="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg"
           [class]="toastClasses(toast.type)"
         >
-          <p class="font-medium">{{ toast.message }}</p>
+          <p class="font-medium">{{ toast.message | localize }}</p>
           <button
             type="button"
             (click)="toastService.dismiss(toast.id)"
             class="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-bold opacity-75 hover:opacity-100"
-            aria-label="Dismiss notification"
+            aria-label="{{ 'Dismiss notification' | localize }}"
           >
             &times;
           </button>

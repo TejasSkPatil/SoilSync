@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../../services';
@@ -16,7 +17,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
 @Component({
   selector: 'app-adaptive-questionnaire',
   standalone: true,
-  imports: [
+  imports: [LocalizePipe,
     ProgressStepperComponent,
     DemoBannerComponent,
     QuestionRendererComponent,
@@ -37,7 +38,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
           class="mb-6 flex items-center gap-2.5 rounded-2xl border border-[#2563EB]/25 bg-blue-50/80 px-4 py-3 text-xs font-medium text-[#17251B]"
         >
           <app-icon name="info" sizeClass="h-4 w-4 text-[#2563EB] shrink-0" />
-          <span>{{ notice }}</span>
+          <span>{{ notice | localize }}</span>
         </div>
       }
 
@@ -47,27 +48,27 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
           <div class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between">
               <h2 class="font-display text-sm font-bold text-[#166534]">
-                Verified Soil Summary
+                {{ 'Verified Soil Summary' | localize }}
               </h2>
               <button
                 type="button"
                 (click)="soilCollapsed.set(!soilCollapsed())"
                 class="text-xs font-semibold text-[#166534] lg:hidden"
               >
-                {{ soilCollapsed() ? 'Show' : 'Hide' }}
+                {{ (soilCollapsed() ? 'Show' : 'Hide') | localize }}
               </button>
             </div>
             @if (!soilCollapsed()) {
               <dl class="mt-3 space-y-1.5 text-xs">
                 @for (p of verifiedSoilParams(); track p.key) {
                   <div class="flex justify-between border-b border-[#E2E8E0]/60 pb-1">
-                    <dt class="text-[#64748B]">{{ p.label }}</dt>
+                    <dt class="text-[#64748B]">{{ p.label | localize }}</dt>
                     <dd class="font-semibold text-[#17251B]">
                       {{ p.measurement.value }} {{ p.measurement.unit }}
                     </dd>
                   </div>
                 } @empty {
-                  <p class="text-[#64748B]">No soil parameters entered.</p>
+                  <p class="text-[#64748B]">{{ 'No soil parameters entered.' | localize }}</p>
                 }
               </dl>
             }
@@ -81,11 +82,11 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
               <!-- Dynamic Progress -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748B]">
                 <span>
-                  Question {{ qState.progress().answered + 1 }} of approximately {{ qState.progress().estimatedTotal }}
+                  {{ 'Question' | localize }} {{ qState.progress().answered + 1 }} {{ 'of approximately' | localize }} {{ qState.progress().estimatedTotal }}
                 </span>
                 @if (!q.required) {
                   <span class="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] text-[#166534]">
-                    Optional
+                    {{ 'Optional' | localize }}
                   </span>
                 }
               </div>
@@ -99,9 +100,9 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
               <!-- Question Heading -->
               <div class="mt-6">
                 <h1 class="font-display text-xl font-bold text-[#17251B] sm:text-2xl">
-                  {{ q.title }}
+                  {{ q.title | localize }}
                 </h1>
-                <p class="mt-1 text-sm text-[#64748B]">{{ q.description }}</p>
+                <p class="mt-1 text-sm text-[#64748B]">{{ q.description | localize }}</p>
               </div>
 
               @if (stepError()) {
@@ -110,7 +111,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
                   class="mt-4 flex items-center gap-2 rounded-xl border border-[#DC2626]/30 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]"
                 >
                   <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0" />
-                  <span>{{ stepError() }}</span>
+                  <span>{{ stepError() | localize }}</span>
                 </div>
               }
 
@@ -127,7 +128,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
               @if (qState.loading()) {
                 <div class="mt-5 flex items-center gap-2.5 text-xs font-medium text-[#166534]">
                   <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#166534] border-t-transparent"></span>
-                  <span>Preparing questions based on your farming conditions...</span>
+                  <span>{{ 'Preparing questions based on your farming conditions...' | localize }}</span>
                 </div>
               }
 
@@ -141,7 +142,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
                     class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-medium text-[#17251B] hover:bg-gray-50 disabled:opacity-60"
                   >
                     <app-icon name="chevron-left" sizeClass="h-4 w-4" />
-                    Previous
+                    {{ 'Previous' | localize }}
                   </button>
 
                   <button
@@ -150,7 +151,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
                     (click)="confirmResetOpen.set(true)"
                     class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#DC2626]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
                   >
-                    Reset
+                    {{ 'Reset' | localize }}
                   </button>
                 </div>
 
@@ -162,7 +163,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
                       (click)="skipOptional()"
                       class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-medium text-[#64748B] hover:bg-gray-50"
                     >
-                      Skip
+                      {{ 'Skip' | localize }}
                     </button>
                   }
 
@@ -172,7 +173,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
                     (click)="onContinue()"
                     class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D] disabled:opacity-60"
                   >
-                    Continue
+                    {{ 'Continue' | localize }}
                     <app-icon name="chevron-right" sizeClass="h-4 w-4" />
                   </button>
                 </div>
@@ -182,7 +183,7 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
             <div class="rounded-2xl border border-[#E2E8E0] bg-white p-8 text-center shadow-sm">
               <span class="inline-block h-7 w-7 animate-spin rounded-full border-2 border-[#166534] border-t-transparent"></span>
               <p class="mt-3 text-sm font-medium text-[#64748B]">
-                Preparing farming questionnaire...
+                {{ 'Preparing farming questionnaire...' | localize }}
               </p>
             </div>
           }
@@ -191,9 +192,9 @@ import { QuestionnaireStateService } from '../../state/questionnaire-state.servi
 
       <app-confirmation-dialog
         [open]="confirmResetOpen()"
-        title="Reset Questionnaire?"
-        message="This will clear your farming questionnaire answers while keeping your verified soil parameters."
-        confirmLabel="Reset Questionnaire"
+        title="{{ 'Reset Questionnaire?' | localize }}"
+        message="{{ 'This will clear your farming questionnaire answers while keeping your verified soil parameters.' | localize }}"
+        confirmLabel="{{ 'Reset Questionnaire' | localize }}"
         [destructive]="true"
         (confirmed)="resetQuestionnaire()"
         (cancelled)="confirmResetOpen.set(false)"

@@ -63,6 +63,7 @@ describe('Field results', () => {
     const restored = TestBed.createComponent(ResultsComponent);
     restored.detectChanges();
     expect(restored.nativeElement.textContent).toContain('Synthetic response');
+    http.expectOne('/i18n/en.json').flush({});
     http.verify();
   });
 });

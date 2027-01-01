@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { createEmptySoilParameters } from '../../core';
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-manual-entry',
   standalone: true,
-  imports: [
+  imports: [LocalizePipe,
     RouterLink,
     ProgressStepperComponent,
     ConfirmationDialogComponent,
@@ -27,10 +28,10 @@ import {
 
       <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
         <h1 class="font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
-          Manual Soil Parameter Entry
+          {{ 'Manual Soil Parameter Entry' | localize }}
         </h1>
         <p class="mt-1.5 text-sm text-[#64748B] sm:text-base">
-          Enter the values from your Soil Health Card or lab report. Keep the original units listed on your report—leave missing fields blank.
+          {{ 'Enter the values from your Soil Health Card or lab report. Keep the original units listed on your report—leave missing fields blank.' | localize }}
         </p>
 
         @if (formError()) {
@@ -39,7 +40,7 @@ import {
             class="mt-4 flex items-center gap-2 rounded-xl border border-[#DC2626]/30 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]"
           >
             <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0" />
-            <span>{{ formError() }}</span>
+            <span>{{ formError() | localize }}</span>
           </div>
         }
 
@@ -47,13 +48,13 @@ import {
           <!-- Primary Nutrients -->
           <div>
             <h2 class="font-display text-lg font-bold text-[#166534]">
-              Primary Nutrients (NPK)
+              {{ 'Primary Nutrients (NPK)' | localize }}
             </h2>
             <div class="mt-4 space-y-3">
               @for (param of primaryParams(); track param.key) {
                 <app-soil-parameter-field
                   [parameter]="param"
-                  placeholder="e.g. 195"
+                  placeholder="{{ 'e.g. 195' | localize }}"
                   [validationError]="getFieldError(param)"
                   (valueChanged)="onValueChange(param.key, $event)"
                   (unitChanged)="onUnitChange(param.key, $event)"
@@ -65,13 +66,13 @@ import {
           <!-- Soil Properties -->
           <div>
             <h2 class="font-display text-lg font-bold text-[#166534]">
-              Soil Properties
+              {{ 'Soil Properties' | localize }}
             </h2>
             <div class="mt-4 space-y-3">
               @for (param of propertyParams(); track param.key) {
                 <app-soil-parameter-field
                   [parameter]="param"
-                  placeholder="Optional"
+                  placeholder="{{ 'Optional' | localize }}"
                   [validationError]="getFieldError(param)"
                   (valueChanged)="onValueChange(param.key, $event)"
                   (unitChanged)="onUnitChange(param.key, $event)"
@@ -88,9 +89,9 @@ import {
               [attr.aria-expanded]="showMicronutrients()"
               class="flex w-full items-center justify-between text-left font-display text-base font-bold text-[#17251B]"
             >
-              <span>Secondary &amp; Micronutrients (Optional)</span>
+              <span>{{ 'Secondary & Micronutrients (Optional)' | localize }}</span>
               <span class="text-sm font-semibold text-[#166534]">
-                {{ showMicronutrients() ? 'Hide −' : 'Expand +' }}
+                {{ (showMicronutrients() ? 'Hide −' : 'Expand +') | localize }}
               </span>
             </button>
 
@@ -99,7 +100,7 @@ import {
                 @for (param of microParams(); track param.key) {
                   <app-soil-parameter-field
                     [parameter]="param"
-                    placeholder="Optional"
+                    placeholder="{{ 'Optional' | localize }}"
                     [validationError]="getFieldError(param)"
                     (valueChanged)="onValueChange(param.key, $event)"
                     (unitChanged)="onUnitChange(param.key, $event)"
@@ -116,14 +117,14 @@ import {
                 routerLink="/upload"
                 class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2.5 text-sm font-medium text-[#17251B] hover:bg-gray-50"
               >
-                Back
+                {{ 'Back' | localize }}
               </a>
               <button
                 type="button"
                 (click)="confirmClearOpen.set(true)"
                 class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#DC2626]/30 bg-white px-4 py-2.5 text-sm font-medium text-[#DC2626] hover:bg-red-50"
               >
-                Clear Form
+                {{ 'Clear Form' | localize }}
               </button>
             </div>
 
@@ -132,7 +133,7 @@ import {
               (click)="onSubmit()"
               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D]"
             >
-              Continue to Verification
+              {{ 'Continue to Verification' | localize }}
               <app-icon name="chevron-right" sizeClass="h-4 w-4" />
             </button>
           </div>
@@ -141,9 +142,9 @@ import {
 
       <app-confirmation-dialog
         [open]="confirmClearOpen()"
-        title="Clear Entered Soil Values?"
-        message="This will erase all soil measurements you have entered on this form."
-        confirmLabel="Clear Form"
+        title="{{ 'Clear Entered Soil Values?' | localize }}"
+        message="{{ 'This will erase all soil measurements you have entered on this form.' | localize }}"
+        confirmLabel="{{ 'Clear Form' | localize }}"
         [destructive]="true"
         (confirmed)="clearForm()"
         (cancelled)="confirmClearOpen.set(false)"

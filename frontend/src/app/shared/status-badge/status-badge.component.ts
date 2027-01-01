@@ -1,6 +1,8 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, input } from '@angular/core';
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-status-badge',
   standalone: true,
   template: `
@@ -9,7 +11,7 @@ import { Component, input } from '@angular/core';
       [class]="badgeClasses()"
     >
       <span class="h-2 w-2 rounded-full" [class]="dotClasses()"></span>
-      {{ label() }}
+      {{ label() | localize }}
     </span>
   `,
 })

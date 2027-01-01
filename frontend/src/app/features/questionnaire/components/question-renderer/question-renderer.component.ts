@@ -1,4 +1,6 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { LanguageService } from '../../../../core/i18n/language.service';
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
+import { Component, inject, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SUPPORTED_CROPS } from '../../../../core';
 import {
@@ -13,7 +15,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
 @Component({
   selector: 'app-question-renderer',
   standalone: true,
-  imports: [FormsModule, FertilizerEntryComponent, ManureEntryComponent],
+  imports: [LocalizePipe, FormsModule, FertilizerEntryComponent, ManureEntryComponent],
   template: `
     @let q = question();
     <div class="space-y-5">
@@ -24,11 +26,11 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
             (click)="showWhy.set(!showWhy())"
             class="text-xs font-semibold text-[#166534] hover:underline"
           >
-            {{ showWhy() ? 'Hide explanation' : "Why we're asking" }}
+            {{ (showWhy() ? 'Hide explanation' : "Why we're asking") | localize }}
           </button>
           @if (showWhy()) {
             <p class="mt-1.5 rounded-xl border border-[#166534]/15 bg-[#F0FDF4] px-3.5 py-2.5 text-xs text-[#17251B]">
-              {{ q.whyAsking }}
+              {{ q.whyAsking | localize }}
             </p>
           }
         </div>
@@ -50,14 +52,14 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                 "
               >
                 @if (cropImage(opt.value); as imgSrc) {
-                  <img [src]="imgSrc" [alt]="opt.label" class="h-28 w-full object-cover" />
+                  <img [src]="imgSrc" [alt]="opt.label | localize" class="h-28 w-full object-cover" />
                 } @else {
                   <div class="flex h-28 items-center justify-center bg-[#F8FAF5] text-xs font-semibold text-[#64748B]">
-                    Enter your own crop
+                    {{ 'Enter your own crop' | localize }}
                   </div>
                 }
                 <div class="p-3.5 flex items-center justify-between gap-2">
-                  <span class="font-display text-base font-bold text-[#17251B]">{{ opt.label }}</span>
+                  <span class="font-display text-base font-bold text-[#17251B]">{{ opt.label | localize }}</span>
                 </div>
               </button>
             }
@@ -77,7 +79,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                     : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]/50'
                 "
               >
-                {{ opt.label }}
+                {{ opt.label | localize }}
               </button>
             }
           </div>
@@ -96,7 +98,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                     : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]/50'
                 "
               >
-                {{ opt.label }}
+                {{ opt.label | localize }}
               </button>
             }
           </div>
@@ -115,7 +117,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                     : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]/50'
                 "
               >
-                {{ opt.label }}
+                {{ opt.label | localize }}
               </button>
             }
           </div>
@@ -127,8 +129,8 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
               type="search"
               [ngModel]="searchFilter()"
               (ngModelChange)="searchFilter.set($event)"
-              [placeholder]="q.id === 'previous_crop' ? 'Search crops or choose Other' : 'Search options...'"
-              aria-label="Search options"
+              [placeholder]="(q.id === 'previous_crop' ? 'Search crops or choose Other' : 'Search options...') | localize"
+              aria-label="{{ 'Search options' | localize }}"
               class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
             />
             <div class="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
@@ -144,7 +146,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                       : 'border-[#E2E8E0] bg-white text-[#17251B] hover:border-[#166534]/50'
                   "
                 >
-                  {{ opt.label }}
+                  {{ opt.label | localize }}
                 </button>
               }
             </div>
@@ -156,7 +158,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
                 <label [for]="'num-' + q.id" class="block text-sm font-semibold text-[#17251B]">
-                  Value
+                  {{ 'Value' | localize }}
                 </label>
                 <input
                   [id]="'num-' + q.id"
@@ -166,13 +168,13 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                   [disabled]="!!answer()?.isUnknown"
                   [ngModel]="answer()?.isUnknown ? null : answer()?.value"
                   (ngModelChange)="onNumericChange($event)"
-                  placeholder="Enter value"
+                  placeholder="{{ 'Enter value' | localize }}"
                   class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm disabled:bg-gray-100"
                 />
               </div>
               <div>
                 <label [for]="'unit-' + q.id" class="block text-sm font-semibold text-[#17251B]">
-                  Unit
+                  {{ 'Unit' | localize }}
                 </label>
                 <select
                   [id]="'unit-' + q.id"
@@ -182,7 +184,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                   class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm disabled:bg-gray-100"
                 >
                   @for (u of q.units; track u) {
-                    <option [value]="u">{{ u }}</option>
+                    <option [value]="u">{{ u | localize }}</option>
                   }
                 </select>
               </div>
@@ -196,7 +198,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                   (ngModelChange)="toggleUnknown($event)"
                   class="h-4 w-4 rounded border-[#166534] text-[#166534]"
                 />
-                Not Sure
+                {{ 'Not Sure' | localize }}
               </label>
             }
           </div>
@@ -205,38 +207,38 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
         @case ('location_select') {
           <div class="grid gap-4 sm:grid-cols-3">
             <div>
-              <label for="loc-state" class="block text-sm font-semibold text-[#17251B]">State / UT *</label>
+              <label for="loc-state" class="block text-sm font-semibold text-[#17251B]">{{ 'State / UT *' | localize }}</label>
               <select
                 id="loc-state"
                 [ngModel]="locationValue().state"
                 (ngModelChange)="patchLocation({ state: $event })"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm"
               >
-                <option value="">Select state</option>
+                <option value="">{{ 'Select state' | localize }}</option>
                 @for (st of q.options; track st.value) {
-                  <option [value]="st.value">{{ st.label }}</option>
+                  <option [value]="st.value">{{ st.label | localize }}</option>
                 }
               </select>
             </div>
             <div>
-              <label for="loc-district" class="block text-sm font-semibold text-[#17251B]">District *</label>
+              <label for="loc-district" class="block text-sm font-semibold text-[#17251B]">{{ 'District *' | localize }}</label>
               <input
                 id="loc-district"
                 type="text"
                 [ngModel]="locationValue().district"
                 (ngModelChange)="patchLocation({ district: $event })"
-                placeholder="e.g. Pune"
+                placeholder="{{ 'e.g. Pune' | localize }}"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3.5 text-sm"
               />
             </div>
             <div>
-              <label for="loc-village" class="block text-sm font-semibold text-[#17251B]">Village (Optional)</label>
+              <label for="loc-village" class="block text-sm font-semibold text-[#17251B]">{{ 'Village (Optional)' | localize }}</label>
               <input
                 id="loc-village"
                 type="text"
                 [ngModel]="locationValue().village"
                 (ngModelChange)="patchLocation({ village: $event })"
-                placeholder="Optional"
+                placeholder="{{ 'Optional' | localize }}"
                 class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-3.5 text-sm"
               />
             </div>
@@ -250,7 +252,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
               [disabled]="!!answer()?.isUnknown"
               [ngModel]="answer()?.isUnknown ? '' : answer()?.value"
               (ngModelChange)="emitSimple($event)"
-              placeholder="Enter response..."
+              placeholder="{{ 'Enter response...' | localize }}"
               class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white px-4 text-sm disabled:bg-gray-100"
             />
             @if (q.allowUnknown) {
@@ -261,7 +263,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                   (ngModelChange)="toggleUnknown($event)"
                   class="h-4 w-4 rounded border-[#166534] text-[#166534]"
                 />
-                Not Sure
+                {{ 'Not Sure' | localize }}
               </label>
             }
           </div>
@@ -285,7 +287,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
                     (ngModelChange)="toggleUnknown($event)"
                     class="h-4 w-4 rounded border-[#166534] text-[#166534]"
                   />
-                  Not Sure
+                  {{ 'Not Sure' | localize }}
                 </label>
               </div>
             }
@@ -313,8 +315,8 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
 
       @if (isCropQuestion() && selectedOption() === 'other') {
         <label class="block text-sm font-semibold text-[#17251B]">
-          {{ q.id === 'previous_crop' ? 'Previous crop name' : 'Crop name' }}
-          <input required maxlength="80" [placeholder]="q.id === 'previous_crop' ? 'e.g. Groundnut' : 'e.g. Sugarcane'"
+          {{ (q.id === 'previous_crop' ? 'Previous crop name' : 'Crop name') | localize }}
+          <input required maxlength="80" [placeholder]="(q.id === 'previous_crop' ? 'e.g. Groundnut' : 'e.g. Sugarcane') | localize"
             class="mt-2 block min-h-11 w-full rounded-xl border border-[#E2E8E0] px-3 focus:border-[#166534]"
             [ngModel]="answer()?.value" (ngModelChange)="emitSimple($event)" />
         </label>
@@ -323,6 +325,7 @@ import { ManureEntryComponent } from '../manure-entry/manure-entry.component';
   `,
 })
 export class QuestionRendererComponent {
+  private readonly language = inject(LanguageService);
   readonly question = input.required<DynamicQuestion>();
   readonly answer = input<DynamicAnswer | null>(null);
 
@@ -334,7 +337,7 @@ export class QuestionRendererComponent {
   readonly filteredOptions = computed(() => {
     const q = this.searchFilter().trim().toLowerCase();
     return (this.question().options || []).filter(
-      (o) => !q || o.label.toLowerCase().includes(q) ||
+      (o) => !q || o.label.toLowerCase().includes(q) || this.language.localize(o.label).toLowerCase().includes(q) ||
         (this.question().id === 'previous_crop' && o.value === 'other')
     );
   });
@@ -357,7 +360,7 @@ export class QuestionRendererComponent {
     this.editingCrop.set(custom ? this.question().id : null);
     const search = this.searchFilter().trim();
     this.searchFilter.set('');
-    const name = this.filteredOptions().some(opt => opt.label.toLowerCase() === search.toLowerCase())
+    const name = this.filteredOptions().some(opt => opt.label.toLowerCase() === search.toLowerCase() || this.language.localize(opt.label).toLowerCase() === search.toLowerCase())
       ? '' : search.slice(0, 80);
     this.emitSimple(custom ? name : value, value === 'unknown');
   }

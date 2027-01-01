@@ -1,10 +1,11 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, input } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-demo-banner',
   standalone: true,
-  imports: [IconComponent],
+  imports: [LocalizePipe, IconComponent],
   template: `
     <div
       role="status"
@@ -14,9 +15,9 @@ import { IconComponent } from '../icon/icon.component';
         <app-icon name="info" sizeClass="h-5 w-5 shrink-0 mt-0.5 sm:mt-0" />
         <div>
           <span class="mr-2 inline-flex items-center rounded-full bg-[#92400E] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-            Demo Mode
+            {{ 'Demo Mode' | localize }}
           </span>
-          <span>{{ message() }}</span>
+          <span>{{ message() | localize }}</span>
         </div>
       </div>
     </div>

@@ -1,10 +1,12 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, input } from '@angular/core';
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-progress-stepper',
   standalone: true,
   template: `
-    <nav aria-label="Analysis progress" class="mb-8">
+    <nav aria-label="{{ 'Analysis progress' | localize }}" class="mb-8">
       <ol class="grid grid-cols-4 gap-2 sm:gap-4">
         @for (step of steps; track step.step) {
           <li class="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left sm:gap-2.5">
@@ -30,7 +32,7 @@ import { Component, input } from '@angular/core';
                 step.step <= currentStep() ? 'text-[#17251B] font-semibold' : 'text-[#64748B]'
               "
             >
-              {{ step.label }}
+              {{ step.label | localize }}
             </span>
           </li>
         }

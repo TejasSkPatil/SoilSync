@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { LocalDatePipe } from '../../../../core/i18n/local-date.pipe';
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,21 +9,21 @@ import { ToastService } from '../../../../services';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [LocalizePipe, LocalDatePipe, FormsModule],
   template: `
     <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
       <div>
-        <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">Security &amp; Account</p>
-        <h1 class="mt-1 font-display text-2xl font-bold text-[#17251B]">Account Settings</h1>
+        <p class="text-xs font-bold uppercase tracking-wider text-[#166534]">{{ 'Security & Account' | localize }}</p>
+        <h1 class="mt-1 font-display text-2xl font-bold text-[#17251B]">{{ 'Account Settings' | localize }}</h1>
       </div>
 
       <!-- Change Password -->
       @if (auth.user()?.hasPassword) {
         <form (ngSubmit)="changePassword()" class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm space-y-4">
-          <h2 class="font-display text-lg font-bold text-[#17251B]">Change Password</h2>
+          <h2 class="font-display text-lg font-bold text-[#17251B]">{{ 'Change Password' | localize }}</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="cur-pw" class="block text-xs font-semibold text-[#17251B]">Current Password</label>
+              <label for="cur-pw" class="block text-xs font-semibold text-[#17251B]">{{ 'Current Password' | localize }}</label>
               <input
                 id="cur-pw"
                 name="currentPassword"
@@ -34,7 +35,7 @@ import { ToastService } from '../../../../services';
               />
             </div>
             <div>
-              <label for="new-pw" class="block text-xs font-semibold text-[#17251B]">New Password (min 10 chars)</label>
+              <label for="new-pw" class="block text-xs font-semibold text-[#17251B]">{{ 'New Password (min 10 chars)' | localize }}</label>
               <input
                 id="new-pw"
                 name="newPassword"
@@ -52,7 +53,7 @@ import { ToastService } from '../../../../services';
             [disabled]="changingPw() || !currentPassword() || newPassword().length < 10"
             class="min-h-[44px] rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
-            {{ changingPw() ? 'Updating...' : 'Update Password' }}
+            {{ (changingPw() ? 'Updating...' : 'Update Password') | localize }}
           </button>
         </form>
       }
@@ -60,13 +61,13 @@ import { ToastService } from '../../../../services';
       <!-- Active Sessions -->
       <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-display text-lg font-bold text-[#17251B]">Active Sessions</h2>
+          <h2 class="font-display text-lg font-bold text-[#17251B]">{{ 'Active Sessions' | localize }}</h2>
           <button
             type="button"
             (click)="logoutAllDevices()"
             class="min-h-[38px] rounded-xl border border-[#E2E8E0] px-3.5 py-1.5 text-xs font-semibold text-[#17251B] hover:bg-gray-50"
           >
-            Sign Out All Devices
+            {{ 'Sign Out All Devices' | localize }}
           </button>
         </div>
 
@@ -78,12 +79,12 @@ import { ToastService } from '../../../../services';
                   {{ s.device }}
                   @if (s.current) {
                     <span class="ml-2 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#166534]">
-                      Current
+                      {{ 'Current' | localize }}
                     </span>
                   }
                 </p>
                 <p class="text-xs text-[#64748B]">
-                  Last active: {{ s.lastActiveAt | date: 'medium' }}
+                  {{ 'Last active:' | localize }} {{ s.lastActiveAt | localDate: 'medium' }}
                 </p>
               </div>
               @if (!s.current) {
@@ -92,7 +93,7 @@ import { ToastService } from '../../../../services';
                   (click)="revokeSession(s.sessionRef)"
                   class="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
                 >
-                  Sign Out
+                  {{ 'Sign Out' | localize }}
                 </button>
               }
             </div>
@@ -102,16 +103,15 @@ import { ToastService } from '../../../../services';
 
       <!-- Delete Account -->
       <form (ngSubmit)="deleteAccount()" class="rounded-2xl border border-red-200 bg-red-50/40 p-6 shadow-sm space-y-4">
-        <h2 class="font-display text-lg font-bold text-[#DC2626]">Delete Account</h2>
+        <h2 class="font-display text-lg font-bold text-[#DC2626]">{{ 'Delete Account' | localize }}</h2>
         <p class="text-xs text-[#17251B]">
-          Deleting your account will permanently remove your SoilSync profile, active sessions, and saved reports.
-          Download any PDFs you want to keep before confirming.
+          {{ 'Deleting your account will permanently remove your SoilSync profile, active sessions, and saved reports. Download any PDFs you want to keep before confirming.' | localize }}
         </p>
 
         <div class="grid gap-4 sm:grid-cols-2">
           @if (auth.user()?.hasPassword) {
             <div>
-              <label for="del-pw" class="block text-xs font-semibold text-[#17251B]">Current Password</label>
+              <label for="del-pw" class="block text-xs font-semibold text-[#17251B]">{{ 'Current Password' | localize }}</label>
               <input
                 id="del-pw"
                 name="deletePassword"
@@ -125,7 +125,7 @@ import { ToastService } from '../../../../services';
           }
           <div>
             <label for="del-confirm" class="block text-xs font-semibold text-[#17251B]">
-              Type <code>DELETE</code> to confirm
+              {{ 'Type' | localize }} <code>{{ 'DELETE' | localize }}</code> {{ 'to confirm' | localize }}
             </label>
             <input
               id="del-confirm"
@@ -144,7 +144,7 @@ import { ToastService } from '../../../../services';
           [disabled]="deleting() || deleteConfirm() !== 'DELETE'"
           class="min-h-[44px] rounded-xl bg-[#DC2626] px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
         >
-          {{ deleting() ? 'Deleting Account...' : 'Permanently Delete Account' }}
+          {{ (deleting() ? 'Deleting Account...' : 'Permanently Delete Account') | localize }}
         </button>
       </form>
     </section>

@@ -1,8 +1,12 @@
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { ReportLanguageService, translatedReport } from '../../features/recommendations/services/report-language.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { FieldDetailsComponent } from '../../features/recommendations/components/field-details.component';
-import { RecommendationApiService } from '../../features/recommendations/services/recommendation-api.service';
+import { RecommendationApiService, UnifiedRecommendationResult } from '../../features/recommendations/services/recommendation-api.service';
 import { ResultChatComponent } from '../../features/recommendations/components/result-chat.component';
-import { DatePipe, JsonPipe } from '@angular/common';
-import { Component, Input, computed, inject, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { Component, Input, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { environment } from '../../../environments/environment';
@@ -23,11 +27,12 @@ import {
 
 @Component({
   selector: 'app-results',
+  providers: [ReportLanguageService],
   standalone: true,
-  imports: [
+  imports: [LocalizePipe,
     FieldDetailsComponent,
     ResultChatComponent,
-    DatePipe,
+    LocalDatePipe,
     JsonPipe,
     RouterLink,
     ProgressStepperComponent,
@@ -44,56 +49,59 @@ import {
 
       @if (!historicalMode && analysisState.pendingField(); as field) {
         <section class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm" aria-live="polite">
-          <h1 class="font-display text-2xl font-bold text-green-900">Field analysis</h1>
+          <h1 class="font-display text-2xl font-bold text-green-900">{{ 'Field analysis' | localize }}</h1>
           <p class="mt-4 ml-auto w-fit rounded-xl bg-green-800 px-4 py-3 text-white">
-            Recommend fertilizer for my {{ field.farm.area.value }} {{ field.farm.area.unit }} field of {{ field.crop.type }}.
+            {{ 'Recommend fertilizer for my' | localize }} {{ field.farm.area.value }} {{ field.farm.area.unit | localize }} {{ 'field of' | localize }} {{ field.crop.type | localize }}.
           </p>
           @if (planError()) {
-            <p role="alert" class="my-4 text-amber-900">{{ planError() }}</p>
-            <button type="button" class="rounded-xl bg-green-800 px-5 py-3 text-white" (click)="generatePlan()">Try again</button>
-            <a routerLink="/questionnaire" class="ml-4 text-green-800 underline">Review details</a>
+            <p role="alert" class="my-4 text-amber-900">{{ planError() | localize }}</p>
+            <button type="button" class="rounded-xl bg-green-800 px-5 py-3 text-white" (click)="generatePlan()">{{ 'Try again' | localize }}</button>
+            <a routerLink="/questionnaire" class="ml-4 text-green-800 underline">{{ 'Review details' | localize }}</a>
           } @else {
-            <p class="mt-5 text-green-800">Analyzing your soil readings and farm details…</p>
+            <p class="mt-5 text-green-800">{{ 'Analyzing your soil readings and farm details…' | localize }}</p>
           }
         </section>
-      } @else if (unifiedResult(); as rec) {
+      } @else if (displayResult(); as rec) {
+        @if (translationNotice()) {
+          <p role="status" class="mb-3 text-sm text-amber-900">{{ translationNotice() | localize }}</p>
+        }
         @if (!rec.actionable) {
           <div class="rounded-2xl border border-green-200 bg-white p-6 shadow-sm sm:p-8">
             @if (rec.provenance.selectionSource === 'gemini') {
-              <p class="text-xs font-bold uppercase tracking-wider text-green-700">Field analysis · Estimate for review</p>
+              <p class="text-xs font-bold uppercase tracking-wider text-green-700">{{ 'Field analysis · Estimate for review' | localize }}</p>
               <h1 class="mt-2 font-display text-2xl font-bold text-green-950 sm:text-3xl">
-                Fertilizer recommendation for {{ rec.farmSummary.crop }}
+                {{ 'Fertilizer recommendation for' | localize }} {{ rec.farmSummary.crop | localize }}
               </h1>
               <p class="mt-2 text-sm text-slate-600">
-                {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit }}
+                {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit | localize }}
                 @if (rec.farmSummary.location?.district) { · {{ rec.farmSummary.location?.district }} }
-                @if (rec.farmSummary.location?.state) { · {{ rec.farmSummary.location?.state }} }
-                @if (rec.farmSummary.season) { · {{ rec.farmSummary.season }} }
+                @if (rec.farmSummary.location?.state) { · {{ (rec.farmSummary.location?.state) | localize }} }
+                @if (rec.farmSummary.season) { · {{ rec.farmSummary.season | localize }} }
               </p>
               <article class="mt-4 rounded-xl bg-green-50 p-4 text-sm leading-relaxed text-slate-800 [overflow-wrap:anywhere]">
                 @for (product of rec.agronomy.fertilizers; track product.productId) {
                   <div class="mb-3 rounded-xl border border-green-200 bg-white p-4">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                       <h3 class="font-display text-base font-bold text-green-950">{{ product.fertilizerName }} · {{ product.grade }}</h3>
-                      <span class="rounded-lg bg-green-100 px-3 py-1 font-bold text-green-900">{{ product.totalFieldKg }} kg for this field</span>
+                      <span class="rounded-lg bg-green-100 px-3 py-1 font-bold text-green-900">{{ product.totalFieldKg }} {{ 'kg for this field' | localize }}</span>
                     </div>
                     <p class="mt-1 text-slate-600">{{ product.kgPerHectare }} kg/ha · {{ product.kgPerAcre }} kg/acre</p>
-                    <p class="mt-3">{{ product.reason }}</p>
-                    <p class="mt-2"><strong>Timing</strong> · {{ product.timing }}</p>
-                    @if (product.method) { <p class="mt-2"><strong>Method</strong> · {{ product.method }}</p> }
+                    <p class="mt-3">{{ product.reason | localize }}</p>
+                    <p class="mt-2"><strong>{{ 'Timing' | localize }}</strong> · {{ product.timing | localize }}</p>
+                    @if (product.method) { <p class="mt-2"><strong>{{ 'Method' | localize }}</strong> · {{ product.method | localize }}</p> }
                   </div>
                 } @empty {
-                  <p class="mb-3 font-semibold">These readings are insufficient for a reliable quantity estimate.</p>
+                  <p class="mb-3 font-semibold">{{ 'These readings are insufficient for a reliable quantity estimate.' | localize }}</p>
                 }
-                <p class="mt-2 whitespace-pre-line">{{ rec.explanation.summary }}</p>
+                <p class="mt-2 whitespace-pre-line">{{ rec.explanation.summary | localize }}</p>
                 <ul class="mt-3 list-disc space-y-1 pl-5">
-                  @for (point of rec.explanation.precautions; track $index) { <li>{{ point }}</li> }
+                  @for (point of rec.explanation.precautions; track $index) { <li>{{ point | localize }}</li> }
                 </ul>
-                <p class="mt-3 font-medium text-amber-900">These quantities are estimates. Confirm products and rates with a local agronomist before applying fertilizer.</p>
+                <p class="mt-3 font-medium text-amber-900">{{ 'These quantities are estimates. Confirm products and rates with a local agronomist before applying fertilizer.' | localize }}</p>
               </article>
             } @else {
-              <h1 class="font-display text-2xl font-bold">Soil analysis · {{ rec.status }}</h1>
-              <p class="mt-2 text-sm text-slate-700">{{ rec.explanation.summary }}</p>
+              <h1 class="font-display text-2xl font-bold">{{ 'Soil analysis ·' | localize }} {{ rec.status | localize }}</h1>
+              <p class="mt-2 text-sm text-slate-700">{{ rec.explanation.summary | localize }}</p>
             }
 
             @if (rec.warnings.length > 0) {
@@ -103,7 +111,7 @@ import {
                     <app-icon name="alert-triangle" sizeClass="h-5 w-5 shrink-0 mt-0.5" />
                     <div>
                       <p class="font-semibold">{{ w.code }}</p>
-                      <p class="text-xs">{{ w.message }}</p>
+                      <p class="text-xs">{{ w.message | localize }}</p>
                     </div>
                   </div>
                 }
@@ -118,14 +126,14 @@ import {
               <app-field-details [result]="rec" />
             } @else if (rec.soilAnalysis.classifications.length > 0) {
               <div class="mt-6">
-                <h2 class="font-display text-base font-bold text-[#17251B]">Verified soil readings</h2>
+                <h2 class="font-display text-base font-bold text-[#17251B]">{{ 'Verified soil readings' | localize }}</h2>
                 <div class="mt-3 grid gap-3 sm:grid-cols-3">
                   @for (item of rec.soilAnalysis.classifications; track item.key) {
                     <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-3.5 text-sm">
-                      <p class="font-semibold capitalize text-[#17251B]">{{ item.key }}</p>
+                      <p class="font-semibold capitalize text-[#17251B]">{{ item.key | localize }}</p>
                       <p class="mt-1 text-xs text-[#64748B]">
                         {{ item.value ?? 'N/A' }} {{ item.unit || '' }}
-                        @if (item.classification) { <strong> · {{ item.classification }}</strong> }
+                        @if (item.classification) { <strong> · {{ item.classification | localize }}</strong> }
                       </p>
                     </div>
                   }
@@ -140,7 +148,7 @@ import {
                     [routerLink]="['/history', sid]"
                     class="inline-flex min-h-[44px] items-center rounded-xl bg-[#DCFCE7] px-4 py-2 text-sm font-semibold text-[#166534]"
                   >
-                    Saved &bull; View Report
+                    {{ 'Saved • View Report' | localize }}
                   </a>
                 } @else {
                   <button
@@ -148,7 +156,7 @@ import {
                     (click)="openSaveDialog()"
                     class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
                   >
-                    Save Report
+                    {{ 'Save Report' | localize }}
                   </button>
                 }
                 <button
@@ -157,20 +165,20 @@ import {
                   [disabled]="pdfGenerating()"
                   class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
                 >
-                  {{ pdfGenerating() ? 'Preparing PDF...' : 'Download PDF' }}
+                  {{ (pdfGenerating() ? 'Preparing PDF...' : 'Download PDF') | localize }}
                 </button>
               }
               <a
                 routerLink="/verify"
                 class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
               >
-                Edit Soil Details
+                {{ 'Edit Soil Details' | localize }}
               </a>
               <a
                 routerLink="/questionnaire/review"
                 class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#F0FDF4]"
               >
-                Edit Farming Details
+                {{ 'Edit Farming Details' | localize }}
               </a>
               @if (demoEnabled) {
                 <button
@@ -178,7 +186,7 @@ import {
                   (click)="loadDemoResult()"
                   class="inline-flex min-h-[44px] items-center rounded-xl bg-[#92400E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#78350F]"
                 >
-                  View Sample Results (Demo Mode)
+                  {{ 'View Sample Results (Demo Mode)' | localize }}
                 </button>
               }
             </div>
@@ -190,14 +198,14 @@ import {
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
-                    Verified Plan &bull; {{ rec.provenance.guidelineId }}
+                    {{ 'Verified Plan •' | localize }} {{ rec.provenance.guidelineId }}
                   </span>
                 </div>
                 <h1 class="mt-3 font-display text-2xl font-bold capitalize text-[#17251B] sm:text-3xl">
-                  Fertilizer Plan: {{ rec.farmSummary.crop }}
+                  {{ 'Fertilizer Plan:' | localize }} {{ rec.farmSummary.crop | localize }}
                 </h1>
                 <p class="mt-1 text-sm text-[#64748B]">
-                  Field Area: {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit }} ({{ rec.farmSummary.area.hectares }} ha)
+                  {{ 'Field Area:' | localize }} {{ rec.farmSummary.area.value }} {{ rec.farmSummary.area.unit | localize }} ({{ rec.farmSummary.area.hectares | localize }} {{ 'ha)' | localize }}
                 </p>
               </div>
               <div class="no-print flex flex-wrap gap-2">
@@ -207,7 +215,7 @@ import {
                       [routerLink]="['/history', sid]"
                       class="inline-flex min-h-[44px] items-center rounded-xl bg-[#DCFCE7] px-4 py-2 text-sm font-semibold text-[#166534]"
                     >
-                      Saved &bull; View Report
+                      {{ 'Saved • View Report' | localize }}
                     </a>
                   } @else {
                     <button
@@ -215,7 +223,7 @@ import {
                       (click)="openSaveDialog()"
                       class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
                     >
-                      Save Report
+                      {{ 'Save Report' | localize }}
                     </button>
                   }
                   <button
@@ -224,7 +232,7 @@ import {
                     [disabled]="pdfGenerating()"
                     class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
                   >
-                    Preview PDF
+                    {{ 'Preview PDF' | localize }}
                   </button>
                   <button
                     type="button"
@@ -232,7 +240,7 @@ import {
                     [disabled]="pdfGenerating()"
                     class="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50 disabled:opacity-50"
                   >
-                    {{ pdfGenerating() ? 'Preparing PDF...' : 'Download PDF' }}
+                    {{ (pdfGenerating() ? 'Preparing PDF...' : 'Download PDF') | localize }}
                   </button>
                 }
                 <button
@@ -241,7 +249,7 @@ import {
                   class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B]"
                 >
                   <app-icon name="printer" sizeClass="h-4 w-4" />
-                  Print
+                  {{ 'Print' | localize }}
                 </button>
                 @if (!historicalMode) {
                   <button
@@ -249,7 +257,7 @@ import {
                     (click)="confirmResetOpen.set(true)"
                     class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white"
                   >
-                    Start New Analysis
+                    {{ 'Start New Analysis' | localize }}
                   </button>
                 }
               </div>
@@ -258,8 +266,8 @@ import {
 
           <!-- Personalized Summary -->
           <section class="mt-8 rounded-2xl border border-[#166534]/20 bg-[#F0FDF4] p-6 shadow-sm">
-            <h2 class="font-display text-lg font-bold text-[#166534]">Personalized Summary</h2>
-            <p class="mt-2 text-sm leading-relaxed text-[#17251B]">{{ rec.explanation.summary }}</p>
+            <h2 class="font-display text-lg font-bold text-[#166534]">{{ 'Personalized Summary' | localize }}</h2>
+            <p class="mt-2 text-sm leading-relaxed text-[#17251B]">{{ rec.explanation.summary | localize }}</p>
           </section>
 
           @if (!historicalMode && rec.analysisId) {
@@ -268,32 +276,32 @@ import {
 
           @if (rec.agronomy.nutrientRequirements; as req) {
             <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
-              <h2 class="font-display text-xl font-bold text-[#17251B]">Nutrient Requirements (kg/ha)</h2>
+              <h2 class="font-display text-xl font-bold text-[#17251B]">{{ 'Nutrient Requirements (kg/ha)' | localize }}</h2>
               <div class="mt-4 overflow-x-auto">
                 <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
                   <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
                     <tr>
-                      <th class="px-4 py-3">Nutrient</th>
-                      <th class="px-4 py-3">Baseline</th>
-                      <th class="px-4 py-3">Credits</th>
-                      <th class="px-4 py-3">Remaining</th>
+                      <th class="px-4 py-3">{{ 'Nutrient' | localize }}</th>
+                      <th class="px-4 py-3">{{ 'Baseline' | localize }}</th>
+                      <th class="px-4 py-3">{{ 'Credits' | localize }}</th>
+                      <th class="px-4 py-3">{{ 'Remaining' | localize }}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#E2E8E0]">
                     <tr>
-                      <td class="px-4 py-3 font-semibold">Nitrogen (N)</td>
+                      <td class="px-4 py-3 font-semibold">{{ 'Nitrogen (N)' | localize }}</td>
                       <td class="px-4 py-3">{{ req.baseline.N }} kg/ha</td>
                       <td class="px-4 py-3">{{ req.previousCredits.N }} kg/ha</td>
                       <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.N }} kg/ha</td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 font-semibold">Phosphate (P₂O₅)</td>
+                      <td class="px-4 py-3 font-semibold">{{ 'Phosphate (P₂O₅)' | localize }}</td>
                       <td class="px-4 py-3">{{ req.baseline.P2O5 }} kg/ha</td>
                       <td class="px-4 py-3">{{ req.previousCredits.P2O5 }} kg/ha</td>
                       <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.P2O5 }} kg/ha</td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 font-semibold">Potash (K₂O)</td>
+                      <td class="px-4 py-3 font-semibold">{{ 'Potash (K₂O)' | localize }}</td>
                       <td class="px-4 py-3">{{ req.baseline.K2O }} kg/ha</td>
                       <td class="px-4 py-3">{{ req.previousCredits.K2O }} kg/ha</td>
                       <td class="px-4 py-3 font-bold text-[#166534]">{{ req.remaining.K2O }} kg/ha</td>
@@ -306,7 +314,7 @@ import {
 
           <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+              <h2 class="font-display text-xl font-bold text-[#17251B]">{{ 'Recommended Fertilizers' | localize }}</h2>
               <div class="flex rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-1 text-xs font-semibold">
                 <button
                   type="button"
@@ -314,7 +322,7 @@ import {
                   class="rounded-lg px-3 py-1"
                   [class]="displayUnit() === 'acre' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
                 >
-                  Per Acre
+                  {{ 'Per Acre' | localize }}
                 </button>
                 <button
                   type="button"
@@ -322,7 +330,7 @@ import {
                   class="rounded-lg px-3 py-1"
                   [class]="displayUnit() === 'hectare' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
                 >
-                  Per Hectare
+                  {{ 'Per Hectare' | localize }}
                 </button>
                 <button
                   type="button"
@@ -330,7 +338,7 @@ import {
                   class="rounded-lg px-3 py-1"
                   [class]="displayUnit() === 'total' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
                 >
-                  Field Total
+                  {{ 'Field Total' | localize }}
                 </button>
               </div>
             </div>
@@ -338,9 +346,9 @@ import {
               <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
                 <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
                   <tr>
-                    <th class="px-4 py-3">Fertilizer</th>
-                    <th class="px-4 py-3">Grade</th>
-                    <th class="px-4 py-3">Quantity</th>
+                    <th class="px-4 py-3">{{ 'Fertilizer' | localize }}</th>
+                    <th class="px-4 py-3">{{ 'Grade' | localize }}</th>
+                    <th class="px-4 py-3">{{ 'Quantity' | localize }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2E8E0]">
@@ -354,7 +362,7 @@ import {
                         } @else if (displayUnit() === 'hectare') {
                           {{ prod.kgPerHectare }} kg/ha
                         } @else {
-                          {{ prod.totalFieldKg }} kg total
+                          {{ prod.totalFieldKg }} {{ 'kg total' | localize }}
                         }
                       </td>
                     </tr>
@@ -370,9 +378,9 @@ import {
               (click)="showTrace.set(!showTrace())"
               class="flex w-full items-center justify-between text-left font-display text-base font-bold text-[#17251B]"
             >
-              <span>How Your Fertilizer Plan Was Calculated</span>
+              <span>{{ 'How Your Fertilizer Plan Was Calculated' | localize }}</span>
               <span class="text-xs font-semibold text-[#166534]">
-                {{ showTrace() ? 'Hide −' : 'Show +' }}
+                {{ (showTrace() ? 'Hide −' : 'Show +') | localize }}
               </span>
             </button>
             @if (showTrace()) {
@@ -383,7 +391,7 @@ import {
       } @else if (result(); as data) {
         @if (data.isDemo) {
           <app-demo-banner
-            message="DEMONSTRATION REPORT: These values and fertilizer recommendations are illustrative sample fixtures, not personalized agricultural advice."
+            message="{{ 'DEMONSTRATION REPORT: These values and fertilizer recommendations are illustrative sample fixtures, not personalized agricultural advice.' | localize }}"
           />
         }
 
@@ -393,17 +401,17 @@ import {
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
-                  Report ID: {{ data.reportId }}
+                  {{ 'Report ID:' | localize }} {{ data.reportId }}
                 </span>
                 <span class="text-xs text-[#64748B]">
-                  Analyzed {{ data.analyzedAt | date: 'mediumDate' }}
+                  {{ 'Analyzed' | localize }} {{ data.analyzedAt | localDate: 'mediumDate' }}
                 </span>
               </div>
               <h1 class="mt-3 font-display text-2xl font-bold text-[#17251B] sm:text-3xl">
-                Soil Analysis &amp; Fertilizer Plan: {{ data.cropName }}
+                {{ 'Soil Analysis & Fertilizer Plan:' | localize }} {{ data.cropName | localize }}
               </h1>
               <p class="mt-1 text-sm text-[#64748B]">
-                {{ data.farmAreaLabel }} &bull; {{ data.locationLabel }}
+                {{ data.farmAreaLabel | localize }} &bull; {{ data.locationLabel }}
               </p>
             </div>
 
@@ -414,16 +422,16 @@ import {
                 class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8E0] bg-white px-4 py-2 text-sm font-semibold text-[#17251B] hover:bg-gray-50"
               >
                 <app-icon name="printer" sizeClass="h-4 w-4" />
-                Print Report
+                {{ 'Print Report' | localize }}
               </button>
               <button
                 type="button"
                 disabled
-                title="Server-generated PDF download is scheduled for Phase 8"
+                title="{{ 'Server-generated PDF download is scheduled for Phase 8' | localize }}"
                 class="inline-flex min-h-[44px] cursor-not-allowed items-center gap-2 rounded-xl border border-[#E2E8E0] bg-gray-100 px-4 py-2 text-sm font-medium text-[#64748B]"
               >
                 <app-icon name="download" sizeClass="h-4 w-4" />
-                Download PDF (Phase 8)
+                {{ 'Download PDF (Phase 8)' | localize }}
               </button>
               <button
                 type="button"
@@ -431,14 +439,14 @@ import {
                 [disabled]="saving()"
                 class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#F0FDF4] px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-60"
               >
-                {{ saving() ? 'Saving...' : 'Save Report' }}
+                {{ (saving() ? 'Saving...' : 'Save Report') | localize }}
               </button>
               <button
                 type="button"
                 (click)="confirmResetOpen.set(true)"
                 class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
               >
-                Start New Analysis
+                {{ 'Start New Analysis' | localize }}
               </button>
             </div>
           </div>
@@ -446,17 +454,17 @@ import {
 
         <!-- Section 2: Soil Health Overview -->
         <section class="mt-8 print-break-inside-avoid">
-          <h2 class="font-display text-xl font-bold text-[#17251B]">Soil Health Overview</h2>
+          <h2 class="font-display text-xl font-bold text-[#17251B]">{{ 'Soil Health Overview' | localize }}</h2>
           <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @for (item of data.nutrientStatuses; track item.key) {
               <div class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="text-sm font-semibold text-[#17251B]">{{ item.label }}</p>
+                  <p class="text-sm font-semibold text-[#17251B]">{{ item.label | localize }}</p>
                   <span
                     class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
                     [class]="ratingClasses(item.rating)"
                   >
-                    {{ ratingLabel(item.rating) }}
+                    {{ ratingLabel(item.rating) | localize }}
                   </span>
                 </div>
                 <p class="mt-2 font-display text-2xl font-bold text-[#17251B]">
@@ -465,7 +473,7 @@ import {
                 </p>
                 @if (item.referenceRange) {
                   <p class="mt-1 text-xs text-[#64748B]">
-                    Reference range: {{ item.referenceRange }}
+                    {{ 'Reference range:' | localize }} {{ item.referenceRange }}
                   </p>
                 }
               </div>
@@ -476,40 +484,40 @@ import {
         <!-- Section 3: Nutrient Analysis Charts -->
         <section class="mt-8 grid gap-6 lg:grid-cols-2 print-break-inside-avoid">
           <app-chart-container
-            title="Primary Macronutrients (NPK)"
-            subtitle="Measured soil availability in kg/ha (compatible units)"
+            title="{{ 'Primary Macronutrients (NPK)' | localize }}"
+            subtitle="{{ 'Measured soil availability in kg/ha (compatible units)' | localize }}"
             [config]="npkChartConfig()"
           />
           <app-chart-container
-            title="Nutrient Status Distribution"
-            subtitle="Count of measured soil parameters by status category"
+            title="{{ 'Nutrient Status Distribution' | localize }}"
+            subtitle="{{ 'Count of measured soil parameters by status category' | localize }}"
             [config]="statusChartConfig()"
           />
         </section>
 
         <!-- Section 4: Recommended Fertilizers -->
         <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
-          <h2 class="font-display text-xl font-bold text-[#17251B]">Recommended Fertilizers</h2>
+          <h2 class="font-display text-xl font-bold text-[#17251B]">{{ 'Recommended Fertilizers' | localize }}</h2>
           <p class="mt-1 text-sm text-[#64748B]">
-            {{ data.isDemo ? 'Illustrative demonstration quantities only.' : 'Calculated fertilizer schedule.' }}
+            {{ (data.isDemo ? 'Illustrative demonstration quantities only.' : 'Calculated fertilizer schedule.') | localize }}
           </p>
 
           <div class="mt-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-[#E2E8E0] text-left text-sm">
               <thead class="bg-[#F8FAF5] text-xs font-semibold uppercase text-[#64748B]">
                 <tr>
-                  <th class="px-4 py-3">Fertilizer</th>
-                  <th class="px-4 py-3">Grade</th>
-                  <th class="px-4 py-3">Per {{ data.recommendations[0]?.areaUnitLabel || 'acre' }}</th>
-                  <th class="px-4 py-3">Total</th>
-                  <th class="px-4 py-3">Stage</th>
-                  <th class="px-4 py-3">Method &amp; Reason</th>
+                  <th class="px-4 py-3">{{ 'Fertilizer' | localize }}</th>
+                  <th class="px-4 py-3">{{ 'Grade' | localize }}</th>
+                  <th class="px-4 py-3">{{ 'Per' | localize }} {{ (data.recommendations[0]?.areaUnitLabel || 'acre') | localize }}</th>
+                  <th class="px-4 py-3">{{ 'Total' | localize }}</th>
+                  <th class="px-4 py-3">{{ 'Stage' | localize }}</th>
+                  <th class="px-4 py-3">{{ 'Method & Reason' | localize }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#E2E8E0]">
                 @for (rec of data.recommendations; track rec.fertilizerName) {
                   <tr>
-                    <td class="px-4 py-3.5 font-semibold text-[#17251B]">{{ rec.fertilizerName }}</td>
+                    <td class="px-4 py-3.5 font-semibold text-[#17251B]">{{ rec.fertilizerName | localize }}</td>
                     <td class="px-4 py-3.5 text-[#64748B]">{{ rec.nutrientComposition }}</td>
                     <td class="px-4 py-3.5 font-medium text-[#17251B]">
                       {{ rec.quantityPerUnit }} {{ rec.totalUnit }}
@@ -517,10 +525,10 @@ import {
                     <td class="px-4 py-3.5 font-bold text-[#166534]">
                       {{ rec.totalQuantity }} {{ rec.totalUnit }}
                     </td>
-                    <td class="px-4 py-3.5 text-[#17251B]">{{ rec.applicationStage }}</td>
+                    <td class="px-4 py-3.5 text-[#17251B]">{{ rec.applicationStage | localize }}</td>
                     <td class="px-4 py-3.5 text-xs text-[#64748B]">
-                      <p class="font-medium text-[#17251B]">{{ rec.applicationMethod }}</p>
-                      <p class="mt-0.5">{{ rec.reason }}</p>
+                      <p class="font-medium text-[#17251B]">{{ rec.applicationMethod | localize }}</p>
+                      <p class="mt-0.5">{{ rec.reason | localize }}</p>
                     </td>
                   </tr>
                 }
@@ -531,24 +539,24 @@ import {
 
         <!-- Section 5: Application Schedule Timeline -->
         <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
-          <h2 class="font-display text-xl font-bold text-[#17251B]">Stage-Wise Application Schedule</h2>
+          <h2 class="font-display text-xl font-bold text-[#17251B]">{{ 'Stage-Wise Application Schedule' | localize }}</h2>
           <ol class="mt-5 space-y-5 border-l-2 border-[#DCFCE7] pl-5">
             @for (item of data.schedule; track item.stage) {
               <li class="relative">
                 <span class="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-[#166534] ring-4 ring-[#DCFCE7]"></span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-display text-base font-bold text-[#166534]">{{ item.stage }}</span>
+                  <span class="font-display text-base font-bold text-[#166534]">{{ item.stage | localize }}</span>
                   <span class="rounded-full bg-[#F8FAF5] px-2.5 py-0.5 text-xs font-medium text-[#64748B] border border-[#E2E8E0]">
-                    {{ item.timing }}
+                    {{ item.timing | localize }}
                   </span>
                 </div>
                 <p class="mt-1 text-sm font-semibold text-[#17251B]">
-                  {{ item.fertilizerName }} &mdash; {{ item.quantity }}
+                  {{ item.fertilizerName | localize }} &mdash; {{ item.quantity | localize }}
                 </p>
-                <p class="mt-1 text-sm text-[#64748B]">{{ item.instructions }}</p>
+                <p class="mt-1 text-sm text-[#64748B]">{{ item.instructions | localize }}</p>
                 @if (item.precautions) {
                   <p class="mt-1 text-xs font-medium text-[#92400E]">
-                    Precaution: {{ item.precautions }}
+                    {{ 'Precaution:' | localize }} {{ item.precautions | localize }}
                   </p>
                 }
               </li>
@@ -559,38 +567,38 @@ import {
         <!-- Section 6 & 7: Organic Alternatives + Irrigation & Weather Advice -->
         <section class="mt-8 grid gap-6 lg:grid-cols-2 print-break-inside-avoid">
           <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
-            <h2 class="font-display text-lg font-bold text-[#17251B]">Organic Alternatives</h2>
+            <h2 class="font-display text-lg font-bold text-[#17251B]">{{ 'Organic Alternatives' | localize }}</h2>
             <div class="mt-4 space-y-3">
               @for (org of data.organicAlternatives; track org.name) {
                 <div class="rounded-xl border border-[#E2E8E0] bg-[#F8FAF5] p-4">
                   <div class="flex items-center justify-between gap-2">
-                    <p class="font-semibold text-[#166534]">{{ org.name }}</p>
-                    <span class="text-xs font-semibold text-[#92400E]">{{ org.suggestedQuantity }}</span>
+                    <p class="font-semibold text-[#166534]">{{ org.name | localize }}</p>
+                    <span class="text-xs font-semibold text-[#92400E]">{{ org.suggestedQuantity | localize }}</span>
                   </div>
-                  <p class="mt-1 text-xs text-[#64748B]">{{ org.benefit }}</p>
+                  <p class="mt-1 text-xs text-[#64748B]">{{ org.benefit | localize }}</p>
                 </div>
               }
             </div>
           </div>
 
           <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm">
-            <h2 class="font-display text-lg font-bold text-[#17251B]">Irrigation &amp; Weather Advice</h2>
+            <h2 class="font-display text-lg font-bold text-[#17251B]">{{ 'Irrigation & Weather Advice' | localize }}</h2>
             <dl class="mt-4 space-y-3 text-sm">
               <div>
-                <dt class="font-semibold text-[#166534]">Irrigation Guidance</dt>
-                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.irrigationGuidance }}</dd>
+                <dt class="font-semibold text-[#166534]">{{ 'Irrigation Guidance' | localize }}</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.irrigationGuidance | localize }}</dd>
               </div>
               <div>
-                <dt class="font-semibold text-[#166534]">Rainfall Precautions</dt>
-                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.rainfallPrecautions }}</dd>
+                <dt class="font-semibold text-[#166534]">{{ 'Rainfall Precautions' | localize }}</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.rainfallPrecautions | localize }}</dd>
               </div>
               <div>
-                <dt class="font-semibold text-[#166534]">Water Availability Notes</dt>
-                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.waterAvailabilityNotes }}</dd>
+                <dt class="font-semibold text-[#166534]">{{ 'Water Availability Notes' | localize }}</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.waterAvailabilityNotes | localize }}</dd>
               </div>
               <div>
-                <dt class="font-semibold text-[#166534]">Application Precautions</dt>
-                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.applicationPrecautions }}</dd>
+                <dt class="font-semibold text-[#166534]">{{ 'Application Precautions' | localize }}</dt>
+                <dd class="mt-0.5 text-xs leading-relaxed text-[#64748B]">{{ data.weatherAdvice.applicationPrecautions | localize }}</dd>
               </div>
             </dl>
           </div>
@@ -599,43 +607,43 @@ import {
         <!-- Section 8: AI Explanation -->
         <section class="mt-8 rounded-2xl border border-[#166534]/20 bg-[#F0FDF4] p-6 shadow-sm print-break-inside-avoid">
           <h2 class="font-display text-lg font-bold text-[#166534]">
-            Understanding Your Recommendations
+            {{ 'Understanding Your Recommendations' | localize }}
           </h2>
           <p class="mt-2 text-sm leading-relaxed text-[#17251B]">
-            {{ data.aiExplanation }}
+            {{ data.aiExplanation | localize }}
           </p>
         </section>
 
         <!-- Section 9: Sources & Limitations -->
         <section class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm print-break-inside-avoid">
           <h2 class="font-display text-base font-bold text-[#17251B]">
-            Recommendation Sources &amp; Limitations
+            {{ 'Recommendation Sources & Limitations' | localize }}
           </h2>
           <dl class="mt-3 grid gap-3 text-xs sm:grid-cols-2">
             <div>
-              <dt class="font-semibold text-[#64748B]">Guideline Source</dt>
-              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.guidelineSource }}</dd>
+              <dt class="font-semibold text-[#64748B]">{{ 'Guideline Source' | localize }}</dt>
+              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.guidelineSource | localize }}</dd>
             </div>
             <div>
-              <dt class="font-semibold text-[#64748B]">Validation Status</dt>
-              <dd class="mt-0.5 font-semibold text-[#92400E]">{{ data.sourcesAndLimitations.validationStatus }}</dd>
+              <dt class="font-semibold text-[#64748B]">{{ 'Validation Status' | localize }}</dt>
+              <dd class="mt-0.5 font-semibold text-[#92400E]">{{ data.sourcesAndLimitations.validationStatus | localize }}</dd>
             </div>
             <div>
-              <dt class="font-semibold text-[#64748B]">Coverage</dt>
-              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.supportedCoverage }}</dd>
+              <dt class="font-semibold text-[#64748B]">{{ 'Coverage' | localize }}</dt>
+              <dd class="mt-0.5 text-[#17251B]">{{ data.sourcesAndLimitations.supportedCoverage | localize }}</dd>
             </div>
           </dl>
           <p class="mt-4 border-t border-[#E2E8E0] pt-3 text-xs text-[#64748B]">
-            <strong>Disclaimer:</strong> {{ data.sourcesAndLimitations.disclaimer }}
+            <strong>{{ 'Disclaimer:' | localize }}</strong> {{ data.sourcesAndLimitations.disclaimer | localize }}
           </p>
         </section>
       }
 
       <app-confirmation-dialog
         [open]="confirmResetOpen()"
-        title="Start a New Soil Analysis?"
-        message="This will clear your current uploaded file, entered parameters, and results from memory."
-        confirmLabel="Start New Analysis"
+        title="{{ 'Start a New Soil Analysis?' | localize }}"
+        message="{{ 'This will clear your current uploaded file, entered parameters, and results from memory.' | localize }}"
+        confirmLabel="{{ 'Start New Analysis' | localize }}"
         (confirmed)="startNewAnalysis()"
         (cancelled)="confirmResetOpen.set(false)"
       />
@@ -663,6 +671,7 @@ import {
   `,
 })
 export class ResultsComponent {
+  readonly language = inject(LanguageService);
   readonly analysisState = inject(AnalysisStateService);
   private readonly api = inject(RecommendationApiService);
   readonly planError = signal('');
@@ -705,6 +714,44 @@ export class ResultsComponent {
   readonly demoEnabled = environment.demoMode;
   readonly result = this.analysisState.analysisResult;
   readonly unifiedResult = this.analysisState.unifiedRecommendation;
+  private readonly reportLanguage = inject(ReportLanguageService);
+  readonly translationNotice = signal('');
+  private readonly translation = signal<{
+    snapshot: UnifiedRecommendationResult;
+    language: string;
+    lines: Map<string, string>;
+  } | null>(null);
+
+  readonly displayResult = computed(() => {
+    const original = this.unifiedResult();
+    const translated = this.translation();
+    if (!original || translated?.snapshot !== original || translated.language !== this.language.currentLanguage()) {
+      return original;
+    }
+    return translatedReport(original, translated.lines);
+  });
+
+  constructor() {
+    effect(onCleanup => {
+      const snapshot = this.unifiedResult();
+      const language = this.language.currentLanguage();
+      this.translationNotice.set('');
+      if (!snapshot || language === 'en' || this.analysisState.pendingField()) return;
+      if (!snapshot.analysisId && !this.savedReportId) {
+        this.translationNotice.set('Showing the original explanation.');
+        return;
+      }
+      this.translationNotice.set('Translating the explanation…');
+      const subscription = this.reportLanguage.load(snapshot, this.savedReportId, language).subscribe({
+        next: lines => {
+          this.translation.set({ snapshot, language, lines });
+          this.translationNotice.set('');
+        },
+        error: () => this.translationNotice.set('Translation unavailable. Showing the original explanation.'),
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
   readonly confirmResetOpen = signal(false);
   readonly saving = signal(false);
   readonly saveDialogOpen = signal(false);
@@ -738,10 +785,10 @@ export class ResultsComponent {
     return {
       type: 'bar',
       data: {
-        labels: npk.map((n) => n.label),
+        labels: npk.map((n) => this.language.localize(n.label)),
         datasets: [
           {
-            label: 'Measured (kg/ha)',
+            label: this.language.localize('Measured (kg/ha)'),
             data: npk.map((n) => n.value ?? 0),
             backgroundColor: ['#D97706', '#2563EB', '#166534'],
             borderRadius: 8,
@@ -773,7 +820,7 @@ export class ResultsComponent {
     return {
       type: 'doughnut',
       data: {
-        labels: ['Adequate', 'Moderate', 'Low', 'Other / N/A'],
+        labels: ['Adequate', 'Moderate', 'Low', 'Other / N/A'].map(key => this.language.localize(key)),
         datasets: [
           {
             data: [counts.adequate, counts.moderate, counts.low, counts.other],

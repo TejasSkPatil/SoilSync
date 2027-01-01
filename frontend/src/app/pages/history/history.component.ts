@@ -1,4 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -19,8 +21,8 @@ import {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [
-    DatePipe,
+  imports: [LocalizePipe, TranslatePipe,
+    LocalDatePipe,
     FormsModule,
     RouterLink,
     SectionHeaderComponent,
@@ -35,9 +37,9 @@ import {
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <app-section-header
           align="left"
-          eyebrow="My Reports"
-          title="My Soil Reports"
-          subtitle="View, compare and download your previous soil analyses."
+          eyebrow="{{ 'My Reports' | localize }}"
+          title="{{ 'My Soil Reports' | localize }}"
+          subtitle="{{ 'View, compare and download your previous soil analyses.' | localize }}"
         />
         <div class="flex flex-wrap gap-2">
           @if (selectedForCompare().length === 2) {
@@ -46,14 +48,14 @@ import {
               [queryParams]="{ a: selectedForCompare()[0], b: selectedForCompare()[1] }"
               class="inline-flex min-h-[44px] items-center rounded-xl border border-[#166534] bg-[#DCFCE7] px-4 py-2 text-sm font-semibold text-[#166534]"
             >
-              Compare Selected (2)
+              {{ 'Compare Selected (2)' | localize }}
             </a>
           }
           <a
             routerLink="/upload"
             class="inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532D]"
           >
-            New Analysis
+            {{ 'New Analysis' | localize }}
           </a>
         </div>
       </div>
@@ -68,8 +70,8 @@ import {
             type="search"
             [ngModel]="searchInput()"
             (ngModelChange)="onSearchChange($event)"
-            placeholder="Search by title, crop, district, or report ID..."
-            aria-label="Search reports"
+            placeholder="{{ 'Search by title, crop, district, or report ID...' | localize }}"
+            aria-label="{{ 'Search reports' | localize }}"
             class="min-h-[44px] w-full rounded-xl border border-[#E2E8E0] bg-white pl-10 pr-4 text-sm text-[#17251B] focus:border-[#166534] focus:outline-none"
           />
         </div>
@@ -77,66 +79,66 @@ import {
         <select
           [ngModel]="state.filter().crop || 'all'"
           (ngModelChange)="applyFilter({ crop: $event, page: 1 })"
-          aria-label="Filter by crop"
+          aria-label="{{ 'Filter by crop' | localize }}"
           class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B]"
         >
-          <option value="all">All Crops</option>
-          <option value="maize">Maize</option>
-          <option value="wheat">Wheat</option>
-          <option value="rice">Rice</option>
-          <option value="soybean">Soybean</option>
-          <option value="cotton">Cotton</option>
+          <option value="all">{{ 'All Crops' | localize }}</option>
+          <option value="maize">{{ 'Maize' | localize }}</option>
+          <option value="wheat">{{ 'Wheat' | localize }}</option>
+          <option value="rice">{{ 'Rice' | localize }}</option>
+          <option value="soybean">{{ 'Soybean' | localize }}</option>
+          <option value="cotton">{{ 'Cotton' | localize }}</option>
         </select>
 
         <select
           [ngModel]="state.filter().status || 'all'"
           (ngModelChange)="applyFilter({ status: $event, page: 1 })"
-          aria-label="Filter by status"
+          aria-label="{{ 'Filter by status' | localize }}"
           class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B]"
         >
-          <option value="all">All Statuses</option>
-          <option value="ready">Ready</option>
-          <option value="experimental">AI estimate</option>
-          <option value="needs_review">Needs Review</option>
-          <option value="insufficient_data">Incomplete</option>
-          <option value="unsupported_crop">Unsupported</option>
+          <option value="all">{{ 'All Statuses' | localize }}</option>
+          <option value="ready">{{ 'Ready' | localize }}</option>
+          <option value="experimental">{{ 'AI estimate' | localize }}</option>
+          <option value="needs_review">{{ 'Needs Review' | localize }}</option>
+          <option value="insufficient_data">{{ 'Incomplete' | localize }}</option>
+          <option value="unsupported_crop">{{ 'Unsupported' | localize }}</option>
         </select>
 
         <select
           [ngModel]="state.filter().favorite || 'all'"
           (ngModelChange)="applyFilter({ favorite: $event, page: 1 })"
-          aria-label="Filter by favorites"
+          aria-label="{{ 'Filter by favorites' | localize }}"
           class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B]"
         >
-          <option value="all">All Reports</option>
-          <option value="true">Favorites Only</option>
+          <option value="all">{{ 'All Reports' | localize }}</option>
+          <option value="true">{{ 'Favorites Only' | localize }}</option>
         </select>
 
         <select
           [ngModel]="state.filter().sort || 'newest'"
           (ngModelChange)="applyFilter({ sort: $event, page: 1 })"
-          aria-label="Sort reports"
+          aria-label="{{ 'Sort reports' | localize }}"
           class="min-h-[44px] rounded-xl border border-[#E2E8E0] bg-white px-3 text-sm text-[#17251B]"
         >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="crop">Crop Name</option>
-          <option value="title">Report Title</option>
-          <option value="updated">Recently Updated</option>
+          <option value="newest">{{ 'Newest First' | localize }}</option>
+          <option value="oldest">{{ 'Oldest First' | localize }}</option>
+          <option value="crop">{{ 'Crop Name' | localize }}</option>
+          <option value="title">{{ 'Report Title' | localize }}</option>
+          <option value="updated">{{ 'Recently Updated' | localize }}</option>
         </select>
       </div>
 
       <!-- Toolbar: count + view toggle + clear filters -->
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
         <div class="flex items-center gap-3">
-          <span>Showing {{ state.reports().length }} of {{ state.total() }} saved reports</span>
+          <span>{{ 'Showing' | localize }} {{ state.reports().length }} {{ 'of' | localize }} {{ state.total() }} {{ 'saved reports' | localize }}</span>
           @if (state.hasActiveFilters()) {
             <button
               type="button"
               (click)="resetAllFilters()"
               class="font-semibold text-[#166534] hover:underline"
             >
-              Clear Filters
+              {{ 'Clear Filters' | localize }}
             </button>
           }
         </div>
@@ -147,7 +149,7 @@ import {
             class="rounded-lg px-2.5 py-1 text-xs font-semibold"
             [class]="viewMode() === 'grid' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
           >
-            Cards
+            {{ 'Cards' | localize }}
           </button>
           <button
             type="button"
@@ -155,48 +157,48 @@ import {
             class="rounded-lg px-2.5 py-1 text-xs font-semibold"
             [class]="viewMode() === 'table' ? 'bg-[#166534] text-white' : 'text-[#64748B]'"
           >
-            Table
+            {{ 'Table' | localize }}
           </button>
         </div>
       </div>
 
       @if (state.loading()) {
         <div class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-8 text-center text-sm text-[#64748B]">
-          Loading your saved soil reports...
+          {{ 'Loading your saved soil reports...' | localize }}
         </div>
       } @else if (state.errorMessage()) {
         <div class="mt-8 rounded-2xl border border-[#DC2626]/30 bg-red-50 p-6 text-center">
-          <p class="text-sm font-semibold text-[#DC2626]">{{ state.errorMessage() }}</p>
+          <p class="text-sm font-semibold text-[#DC2626]">{{ state.errorMessage() | localize }}</p>
           <button
             type="button"
             (click)="state.loadReports()"
             class="mt-4 min-h-[44px] rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white"
           >
-            Retry
+            {{ 'Retry' | localize }}
           </button>
         </div>
       } @else if (state.reports().length === 0) {
         <div class="mt-8 rounded-2xl border border-[#E2E8E0] bg-white p-10 text-center shadow-sm">
           @if (state.hasActiveFilters()) {
-            <h2 class="font-display text-lg font-bold text-[#17251B]">No reports match your search.</h2>
-            <p class="mt-1 text-sm text-[#64748B]">Try clearing your search or resetting active filters.</p>
+            <h2 class="font-display text-lg font-bold text-[#17251B]">{{ 'No reports match your search.' | localize }}</h2>
+            <p class="mt-1 text-sm text-[#64748B]">{{ 'Try clearing your search or resetting active filters.' | localize }}</p>
             <button
               type="button"
               (click)="resetAllFilters()"
               class="mt-5 min-h-[44px] rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white"
             >
-              Reset Filters
+              {{ 'Reset Filters' | localize }}
             </button>
           } @else {
             <app-empty-state
-              title="No saved reports yet"
-              description="Complete your first soil analysis and save your report to access it here."
+              title="{{ 'No saved reports yet' | localize }}"
+              description="{{ 'Complete your first soil analysis and save your report to access it here.' | localize }}"
             />
             <a
               routerLink="/upload"
               class="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white"
             >
-              Start Soil Analysis
+              {{ 'Start Soil Analysis' | localize }}
             </a>
           }
         </div>
@@ -205,13 +207,13 @@ import {
           <table class="w-full text-left text-sm">
             <thead class="border-b border-[#E2E8E0] bg-[#F8FAF5] text-xs uppercase text-[#64748B]">
               <tr>
-                <th class="px-4 py-3">Compare</th>
-                <th class="px-4 py-3">Report</th>
-                <th class="px-4 py-3">Crop</th>
-                <th class="px-4 py-3">Farm Area</th>
-                <th class="px-4 py-3">Date</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-right">Actions</th>
+                <th class="px-4 py-3">{{ 'Compare' | localize }}</th>
+                <th class="px-4 py-3">{{ 'Report' | localize }}</th>
+                <th class="px-4 py-3">{{ 'Crop' | localize }}</th>
+                <th class="px-4 py-3">{{ 'Farm Area' | localize }}</th>
+                <th class="px-4 py-3">{{ 'Date' | localize }}</th>
+                <th class="px-4 py-3">{{ 'Status' | localize }}</th>
+                <th class="px-4 py-3 text-right">{{ 'Actions' | localize }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#E2E8E0]">
@@ -222,7 +224,7 @@ import {
                       type="checkbox"
                       [checked]="isSelectedForCompare(report.reportId)"
                       (change)="toggleCompareSelection(report.reportId)"
-                      aria-label="Select for comparison"
+                      aria-label="{{ 'Select for comparison' | localize }}"
                       class="h-4 w-4 rounded border-[#E2E8E0] text-[#166534]"
                     />
                   </td>
@@ -231,10 +233,10 @@ import {
                       <button
                         type="button"
                         (click)="state.toggleFavorite(report.reportId)"
-                        [attr.aria-label]="report.favorite ? 'Remove from favorites' : 'Add to favorites'"
+                        [attr.aria-label]="(report.favorite ? 'Remove from favorites' : 'Add to favorites') | localize"
                         class="text-base"
                       >
-                        {{ report.favorite ? '★' : '☆' }}
+                        {{ (report.favorite ? '★' : '☆') | localize }}
                       </button>
                       <div>
                         <a
@@ -247,12 +249,12 @@ import {
                       </div>
                     </div>
                   </td>
-                  <td class="px-4 py-3 capitalize">{{ report.crop }}</td>
-                  <td class="px-4 py-3">{{ report.areaLabel }}</td>
-                  <td class="px-4 py-3">{{ report.analyzedAt | date: 'mediumDate' }}</td>
+                  <td class="px-4 py-3 capitalize">{{ report.crop | localize }}</td>
+                  <td class="px-4 py-3">{{ report.areaLabel | localize }}</td>
+                  <td class="px-4 py-3">{{ report.analyzedAt | localDate: 'mediumDate' }}</td>
                   <td class="px-4 py-3">
                     <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="statusBadgeClass(report.recommendationStatus)">
-                      {{ report.recommendationStatus }}
+                      {{ report.recommendationStatus | localize }}
                     </span>
                   </td>
                   <td class="px-4 py-3 text-right">
@@ -262,7 +264,7 @@ import {
                         (click)="previewPdf(report)"
                         class="rounded-lg border border-[#E2E8E0] px-2.5 py-1 text-xs font-semibold hover:bg-gray-50"
                       >
-                        Preview
+                        {{ 'Preview' | localize }}
                       </button>
                       <button
                         type="button"
@@ -276,14 +278,14 @@ import {
                         (click)="renameTarget.set(report)"
                         class="rounded-lg border border-[#E2E8E0] px-2.5 py-1 text-xs font-semibold hover:bg-gray-50"
                       >
-                        Rename
+                        {{ 'Rename' | localize }}
                       </button>
                       <button
                         type="button"
                         (click)="deleteTarget.set(report)"
                         class="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
                       >
-                        Delete
+                        {{ 'Delete' | localize }}
                       </button>
                     </div>
                   </td>
@@ -307,23 +309,23 @@ import {
                         class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                         [class]="statusBadgeClass(report.recommendationStatus)"
                       >
-                        {{ report.recommendationStatus }}
+                        {{ report.recommendationStatus | localize }}
                       </span>
                     </div>
                     <p class="mt-1 text-sm capitalize text-[#64748B]">
-                      {{ report.crop }} &bull; {{ report.areaLabel }} &bull; {{ report.locationLabel }}
+                      {{ report.crop | localize }} &bull; {{ report.areaLabel | localize }} &bull; {{ report.locationLabel }}
                     </p>
                     <p class="mt-1 text-xs text-[#64748B]">
-                      {{ report.reportId }} &bull; {{ report.analyzedAt | date: 'mediumDate' }}
+                      {{ report.reportId }} &bull; {{ report.analyzedAt | localDate: 'mediumDate' }}
                     </p>
                   </div>
                   <button
                     type="button"
                     (click)="state.toggleFavorite(report.reportId)"
-                    [attr.aria-label]="report.favorite ? 'Remove from favorites' : 'Add to favorites'"
+                    [attr.aria-label]="(report.favorite ? 'Remove from favorites' : 'Add to favorites') | localize"
                     class="min-h-[36px] min-w-[36px] rounded-lg border border-[#E2E8E0] text-base hover:bg-[#F8FAF5]"
                   >
-                    {{ report.favorite ? '★' : '☆' }}
+                    {{ (report.favorite ? '★' : '☆') | localize }}
                   </button>
                 </div>
               </div>
@@ -336,7 +338,7 @@ import {
                     (change)="toggleCompareSelection(report.reportId)"
                     class="h-4 w-4 rounded border-[#E2E8E0] text-[#166534]"
                   />
-                  Compare
+                  {{ 'Compare' | localize }}
                 </label>
 
                 <div class="flex flex-wrap gap-1.5">
@@ -344,35 +346,35 @@ import {
                     [routerLink]="['/history', report.reportId]"
                     class="rounded-xl bg-[#166534] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#14532D]"
                   >
-                    View Report
+                    {{ 'View Report' | localize }}
                   </a>
                   <button
                     type="button"
                     (click)="previewPdf(report)"
                     class="rounded-xl border border-[#E2E8E0] px-3 py-1.5 text-xs font-semibold hover:bg-gray-50"
                   >
-                    Preview PDF
+                    {{ 'Preview PDF' | localize }}
                   </button>
                   <button
                     type="button"
                     (click)="downloadPdf(report)"
                     class="rounded-xl border border-[#E2E8E0] px-3 py-1.5 text-xs font-semibold hover:bg-gray-50"
                   >
-                    Download PDF
+                    {{ 'Download PDF' | localize }}
                   </button>
                   <button
                     type="button"
                     (click)="renameTarget.set(report)"
                     class="rounded-xl border border-[#E2E8E0] px-3 py-1.5 text-xs font-semibold hover:bg-gray-50"
                   >
-                    Rename
+                    {{ 'Rename' | localize }}
                   </button>
                   <button
                     type="button"
                     (click)="deleteTarget.set(report)"
                     class="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
                   >
-                    Delete
+                    {{ 'Delete' | localize }}
                   </button>
                 </div>
               </div>
@@ -390,10 +392,10 @@ import {
             (click)="goToPage((state.filter().page || 1) - 1)"
             class="min-h-[40px] rounded-xl border border-[#E2E8E0] bg-white px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
-            Previous
+            {{ 'Previous' | localize }}
           </button>
           <span class="text-xs font-semibold text-[#64748B]">
-            Page {{ state.filter().page || 1 }} of {{ state.totalPages() }}
+            {{ 'Page' | localize }} {{ state.filter().page || 1 }} {{ 'of' | localize }} {{ state.totalPages() }}
           </span>
           <button
             type="button"
@@ -401,7 +403,7 @@ import {
             (click)="goToPage((state.filter().page || 1) + 1)"
             class="min-h-[40px] rounded-xl border border-[#E2E8E0] bg-white px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
-            Next
+            {{ 'Next' | localize }}
           </button>
         </div>
       }
@@ -415,9 +417,9 @@ import {
 
       <app-confirmation-dialog
         [open]="deleteTarget() !== null"
-        title="Delete this report?"
-        [message]="'This will remove the saved report (' + (deleteTarget()?.title || '') + ') from your SoilSync history. This action cannot be undone.'"
-        confirmLabel="Delete Report"
+        title="{{ 'Delete this report?' | localize }}"
+        [message]="'ui.removeReportConfirmation' | t: { title: deleteTarget()?.title || '' }"
+        confirmLabel="{{ 'Delete Report' | localize }}"
         (confirmed)="confirmDelete()"
         (cancelled)="deleteTarget.set(null)"
       />

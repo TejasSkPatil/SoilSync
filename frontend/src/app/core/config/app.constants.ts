@@ -9,7 +9,6 @@ export const APP_CONSTANTS = {
 
 export const NAV_LINKS: readonly NavLink[] = [
   { label: 'Home', path: '/', exact: true },
-  { label: 'How It Works', path: '/#how-it-works' },
   { label: 'My Reports', path: '/history' },
   { label: 'About', path: '/about' },
   { label: 'Help', path: '/help' },

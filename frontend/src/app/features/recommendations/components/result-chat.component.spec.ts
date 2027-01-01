@@ -23,7 +23,7 @@ describe('Result chat', () => {
     expect(element.textContent).toContain('Thinking…');
     expect(element.textContent).not.toMatch(/gemini|nemotron/i);
     const request = http.expectOne(url);
-    expect(request.request.body).toEqual({ analysisId: 'sample', question: input.value, language: 'Auto', history: [] });
+    expect(request.request.body).toEqual({ analysisId: 'sample', question: input.value, language: 'English', history: [] });
     expect(request.request.withCredentials).toBe(true);
     request.flush({ success: true, data: { answer: 'Nitrogen is low.' } });
     fixture.detectChanges();
@@ -41,6 +41,7 @@ describe('Result chat', () => {
     fixture.detectChanges();
     expect(element.textContent).toContain('not configured');
     expect(input.value).toBe('Why?');
+    http.expectOne('/i18n/en.json').flush({});
     http.verify();
   });
 });

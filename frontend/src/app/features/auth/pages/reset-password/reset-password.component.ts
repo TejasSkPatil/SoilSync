@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../../../core/i18n/localize.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,26 +7,26 @@ import { AuthStateService } from '../../../../core';
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [LocalizePipe, FormsModule, RouterLink],
   template: `
     <section class="mx-auto max-w-md px-4 py-12 sm:px-6">
       <div class="rounded-2xl border border-[#E2E8E0] bg-white p-6 shadow-sm sm:p-8">
-        <h1 class="font-display text-2xl font-bold text-[#17251B]">Set New Password</h1>
+        <h1 class="font-display text-2xl font-bold text-[#17251B]">{{ 'Set New Password' | localize }}</h1>
 
         @if (done()) {
           <div class="mt-5 rounded-xl border border-[#166534]/25 bg-[#F0FDF4] p-4 text-xs text-[#17251B]">
-            Your password has been updated. All previous sessions have been signed out.
+            {{ 'Your password has been updated. All previous sessions have been signed out.' | localize }}
           </div>
           <a
             routerLink="/login"
             class="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white"
           >
-            Sign In with New Password
+            {{ 'Sign In with New Password' | localize }}
           </a>
         } @else {
           <form (ngSubmit)="submit()" class="mt-6 space-y-4">
             <div>
-              <label for="rp-pw" class="block text-xs font-semibold text-[#17251B]">New Password</label>
+              <label for="rp-pw" class="block text-xs font-semibold text-[#17251B]">{{ 'New Password' | localize }}</label>
               <input
                 id="rp-pw"
                 name="newPassword"
@@ -40,7 +41,7 @@ import { AuthStateService } from '../../../../core';
 
             <div>
               <label for="rp-confirm" class="block text-xs font-semibold text-[#17251B]">
-                Confirm Password
+                {{ 'Confirm Password' | localize }}
               </label>
               <input
                 id="rp-confirm"
@@ -55,7 +56,7 @@ import { AuthStateService } from '../../../../core';
 
             @if (errorMessage()) {
               <div class="rounded-xl border border-[#DC2626]/30 bg-red-50 p-3 text-xs text-[#DC2626]">
-                {{ errorMessage() }}
+                {{ errorMessage() | localize }}
               </div>
             }
 
@@ -64,7 +65,7 @@ import { AuthStateService } from '../../../../core';
               [disabled]="loading() || !token() || newPassword().length < 10 || newPassword() !== confirmPassword()"
               class="min-h-[44px] w-full rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {{ loading() ? 'Saving...' : 'Save New Password' }}
+              {{ (loading() ? 'Saving...' : 'Save New Password') | localize }}
             </button>
           </form>
         }

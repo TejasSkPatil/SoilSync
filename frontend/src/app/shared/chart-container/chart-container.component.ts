@@ -1,3 +1,4 @@
+import { LocalizePipe } from '../../core/i18n/localize.pipe';
 import {
   AfterViewInit,
   Component,
@@ -13,18 +14,19 @@ import type { Chart, ChartConfiguration } from 'chart.js';
 let chartJsRegistered = false;
 
 @Component({
+  imports: [LocalizePipe],
   selector: 'app-chart-container',
   standalone: true,
   template: `
     <div class="rounded-2xl border border-[#E2E8E0] bg-white p-5 shadow-sm">
       <div class="mb-3">
-        <h3 class="font-display text-base font-bold text-[#17251B]">{{ title() }}</h3>
+        <h3 class="font-display text-base font-bold text-[#17251B]">{{ title() | localize }}</h3>
         @if (subtitle()) {
-          <p class="text-xs text-[#64748B]">{{ subtitle() }}</p>
+          <p class="text-xs text-[#64748B]">{{ subtitle() | localize }}</p>
         }
       </div>
       <div class="relative h-64 w-full">
-        <canvas #canvas [attr.aria-label]="title()" role="img"></canvas>
+        <canvas #canvas [attr.aria-label]="title() | localize" role="img"></canvas>
       </div>
     </div>
   `,
