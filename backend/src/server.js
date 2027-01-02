@@ -6,7 +6,7 @@ let server;
 async function startServer() {
   await connectDatabase();
 
-  server = app.listen(envConfig.port, () => {
+  server = app.listen(envConfig.port, '0.0.0.0', () => {
     logger.info(`SoilSync backend listening on port ${envConfig.port}`, {
       env: envConfig.nodeEnv,
       mlServiceUrl: envConfig.mlServiceUrl,

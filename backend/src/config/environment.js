@@ -45,7 +45,19 @@ const envSchema = z.object({
   MAX_PDF_PAGES: z.coerce.number().int().positive().max(50).default(10),
   ML_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   ML_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
-  CLIENT_URL: z.string().url().default('http://localhost:4200'),
+  CLIENT_URL: z
+    .string()
+    .default('http://localhost:4200')
+    .refine(
+      (val) => val.split(',').every((item) => {
+        try {
+          return Boolean(new URL(item.trim()));
+        } catch {
+          return false;
+        }
+      }),
+      'CLIENT_URL must contain valid URL(s)',
+    ),
   ENABLE_ML_ASSISTANCE: z.string().optional().default('true'),
   ENABLE_AI_EXPLANATIONS: z.string().optional().default('true'),
   ENABLE_WEATHER_ASSISTANCE: z.string().optional().default('false'),

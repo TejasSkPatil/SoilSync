@@ -21,6 +21,11 @@ import { extractReportController } from './modules/soil-report/soil-report.contr
 
 const app = express();
 
+if (process.env.NODE_ENV === 'production') {
+  // Trust Render / reverse-proxy first hop for rate limiting and HTTPS detection
+  app.set('trust proxy', 1);
+}
+
 // Request ID & Security headers
 app.use(requestIdMiddleware);
 app.use(helmet());

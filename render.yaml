@@ -3,13 +3,14 @@ services:
     name: soilsync-backend
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci
-    startCommand: npm start
+    buildCommand: npm --prefix backend ci
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health/live
     envVars:
       - key: NODE_ENV
         value: production
+      - key: MONGODB_DB_NAME
+        value: soilsync
       - key: SOIL_EXTRACTION_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
