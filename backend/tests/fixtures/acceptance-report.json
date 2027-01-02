@@ -1,0 +1,28 @@
+{
+  "documentType": "soil_test_report",
+  "language": "en",
+  "samples": [
+    {
+      "sampleIndex": 1,
+      "sampleLabel": "Synthetic A",
+      "parameters": [
+        {"originalLabel":"pH","numericValue":7.2},
+        {"originalLabel":"Available Nitrogen","numericValue":245,"originalUnit":"Kg/Ha"},
+        {"originalLabel":"Available P2O5","numericValue":24,"originalUnit":"kg/ha"},
+        {"originalLabel":"Zinc","numericValue":0,"originalUnit":"mg/kg"},
+        {"originalLabel":"Organic Carbon","numericValue":0.65,"originalUnit":"%"},
+        {"originalLabel":"Iron","rawValue":"<0.5","originalUnit":"mg/kg"},
+        {"key":"phosphorus","originalLabel":"Recommended DAP","numericValue":50,"originalUnit":"kg/ha"}
+      ]
+    },
+    {
+      "sampleIndex": 2,
+      "sampleLabel": "Synthetic B",
+      "parameters": [
+        {"originalLabel":"K","numericValue":15,"originalUnit":"kg/ha"},
+        {"originalLabel":"Sulphur","numericValue":5},
+        {"originalLabel":"Other laboratory value","rawValue":"trace"}
+      ]
+    }
+  ]
+}

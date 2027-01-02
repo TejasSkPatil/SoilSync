@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/soil-measurement.schema.json",
+  "type": "object",
+  "properties": {
+    "value": {
+      "type": ["number", "null"]
+    },
+    "unit": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "originalValue": {
+      "type": ["number", "null"]
+    },
+    "originalValueText": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "originalUnit": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "basis": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "fraction": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    },
+    "qualifier": {
+      "type": ["string", "null"],
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "value",
+    "unit",
+    "originalValue",
+    "originalValueText",
+    "originalUnit",
+    "basis",
+    "fraction",
+    "qualifier"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/question.schema.json",
+  "title": "QuestionnaireQuestion",
+  "type": "object",
+  "required": ["id", "category", "title", "type", "required", "priority", "allowUnknown"],
+  "properties": {
+    "id": { "type": "string" },
+    "category": { "type": "string" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "whyAsking": { "type": "string" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "single_select",
+        "multi_select",
+        "numeric",
+        "numeric_with_unit",
+        "text",
+        "searchable_select",
+        "yes_no",
+        "date",
+        "month_year",
+        "crop_select",
+        "location_select",
+        "repeatable_group"
+      ]
+    },
+    "required": { "type": "boolean" },
+    "priority": { "type": "integer", "minimum": 1 },
+    "allowUnknown": { "type": "boolean" },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["value", "label"],
+        "properties": {
+          "value": { "type": "string" },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "units": { "type": "array", "items": { "type": "string" } },
+    "schemaVersion": { "type": "string" }
+  }
+}

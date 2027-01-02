@@ -1,0 +1,86 @@
+name: SoilSync CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-pdf-test:
+    name: Backend, Agronomy, MongoDB & PDF Tests
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017/soilsync_test
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+      - run: npm --prefix backend ci
+      - run: npm --prefix backend test
+      - run: node scripts/generate-sample-pdf.mjs
+
+  frontend-build-and-test:
+    name: Frontend Typecheck, Build & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc -p tsconfig.app.json --noEmit
+      - run: npm run build
+      - run: npm test -- --watch=false
+
+  ml-test:
+    name: ML Service Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml-model
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  ocr-service-test:
+    name: OCR Service Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ocr-service
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install fastapi uvicorn pydantic pydantic-settings pdfplumber pypdfium2 opencv-python-headless numpy pillow python-multipart pytest httpx reportlab
+      - run: PYTHONPATH=. pytest tests/unit -v

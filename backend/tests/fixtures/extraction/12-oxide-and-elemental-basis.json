@@ -1,0 +1,73 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "P",
+            "numericValue": 7,
+            "originalUnit": "kg/ha",
+            "basis": "P"
+          },
+          {
+            "originalLabel": "P2O5",
+            "numericValue": 16,
+            "originalUnit": "kg/ha",
+            "basis": "P2O5"
+          },
+          {
+            "originalLabel": "K",
+            "numericValue": 30,
+            "originalUnit": "kg/ha",
+            "basis": "K"
+          },
+          {
+            "originalLabel": "K2O",
+            "numericValue": 36,
+            "originalUnit": "kg/ha",
+            "basis": "K2O"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "phosphorus",
+          "value": 7,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified",
+          "basis": "P"
+        },
+        {
+          "key": "phosphorus",
+          "value": 16,
+          "unit": "kg/ha",
+          "verificationStatus": "ambiguous",
+          "basis": "P2O5"
+        },
+        {
+          "key": "potassium",
+          "value": 30,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified",
+          "basis": "K"
+        },
+        {
+          "key": "potassium",
+          "value": 36,
+          "unit": "kg/ha",
+          "verificationStatus": "ambiguous",
+          "basis": "K2O"
+        }
+      ]
+    ]
+  }
+}

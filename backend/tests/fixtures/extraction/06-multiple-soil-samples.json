@@ -1,0 +1,56 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "N",
+            "numericValue": 120,
+            "originalUnit": "kg/ha",
+            "sourcePage": 1
+          }
+        ]
+      },
+      {
+        "sampleIndex": 2,
+        "sampleLabel": "B",
+        "parameters": [
+          {
+            "originalLabel": "N",
+            "numericValue": 30,
+            "originalUnit": "kg/ha",
+            "sourcePage": 2
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "nitrogen",
+          "value": 120,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified",
+          "sourcePage": 1
+        }
+      ],
+      [
+        {
+          "key": "nitrogen",
+          "value": 30,
+          "unit": "kg/ha",
+          "verificationStatus": "unverified",
+          "sourcePage": 2
+        }
+      ]
+    ],
+    "file": "samples.pdf"
+  }
+}

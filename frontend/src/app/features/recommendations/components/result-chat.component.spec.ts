@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ResultChatComponent } from './result-chat.component';
+
+describe('Result chat', () => {
+  it('submits the handle, question, language and recent history, shows replies and retains failed questions', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(ResultChatComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('analysisId', 'sample');
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector('input')!;
+    const button = element.querySelector('button[type=submit]') as HTMLButtonElement;
+    const url = '/api/recommendations/chat';
+    input.value = '   ';
+    button.click();
+    http.expectNone(url);
+    input.value = 'Explain nitrogen';
+    button.click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Thinking…');
+    expect(element.textContent).not.toMatch(/gemini|nemotron/i);
+    const request = http.expectOne(url);
+    expect(request.request.body).toEqual({ analysisId: 'sample', question: input.value, language: 'English', history: [] });
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ success: true, data: { answer: 'Nitrogen is low.' } });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Nitrogen is low.');
+    expect(input.value).toBe('');
+    const language = element.querySelector('select')!;
+    language.value = 'Marathi';
+    language.dispatchEvent(new Event('change'));
+    input.value = 'Why?';
+    button.click();
+    const followup = http.expectOne(url);
+    expect(followup.request.body.language).toBe('Marathi');
+    expect(followup.request.body.history).toEqual([{ question: 'Explain nitrogen', answer: 'Nitrogen is low.' }]);
+    followup.flush({ error: { code: 'CHAT_DISABLED' } }, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('not configured');
+    expect(input.value).toBe('Why?');
+    http.expectOne('/i18n/en.json').flush({});
+    http.verify();
+  });
+});

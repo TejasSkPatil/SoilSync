@@ -1,0 +1,20 @@
+"""
+Training pipeline placeholder for SoilSync Phase 2+.
+
+In Phase 1, no model is trained and no synthetic production dataset is created.
+Future phases will load verified agricultural soil datasets from `datasets/`,
+train Scikit-learn models, evaluate metrics, and persist artifacts into `models/`.
+"""
+
+from src.config import DATASETS_DIR, MODELS_DIR  # noqa: F401
+
+
+def train_model() -> None:
+    """Placeholder entry point for future model training."""
+    raise NotImplementedError(
+        "Model training is scheduled for Phase 2 after dataset curation."
+    )
+
+
+if __name__ == "__main__":
+    print("SoilSync ML training pipeline is initialized for future phases.")

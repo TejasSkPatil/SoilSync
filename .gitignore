@@ -1,2 +1,59 @@
+# Dependencies
+node_modules/
 
+# Environment variables
 .env
+.env.*
+!.env.example
+.envv
+/work.md
+
+# Python virtual environments & cache
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Angular cache & build outputs
+.angular/
+dist/
+build/
+coverage/
+
+# Temporary uploads
+uploads/
+tmp/
+temp/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Trained model artifacts
+ml-model/models/*.pkl
+ml-model/models/*.joblib
+ml-model/models/*.h5
+ml-model/models/*.onnx
+*.pkl
+*.joblib
+ocr-service/models/
+ocr-service/.venv/
+ocr-service/tests/fixtures/*.pdf
+ocr-service/tests/fixtures/*.png
+ocr-service/tests/fixtures/*.txt
+
+# Private datasets
+ml-model/datasets/*.csv
+ml-model/datasets/*.xlsx
+ml-model/datasets/*.json
+ml-model/datasets/*.parquet
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

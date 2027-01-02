@@ -1,0 +1,51 @@
+{
+  "provider": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "A",
+        "parameters": [
+          {
+            "originalLabel": "pH",
+            "numericValue": 6.7,
+            "originalUnit": null,
+            "laboratoryStatus": "Normal"
+          },
+          {
+            "originalLabel": "pH",
+            "numericValue": 7,
+            "originalUnit": null,
+            "measurementType": "reference"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "needs_review",
+    "rows": [
+      [
+        {
+          "key": "ph",
+          "value": 6.7,
+          "unit": "pH",
+          "verificationStatus": "unverified",
+          "laboratoryStatus": "Normal"
+        }
+      ]
+    ],
+    "additional": [
+      [
+        {
+          "key": "ph",
+          "value": 7,
+          "unit": "pH",
+          "verificationStatus": "ambiguous",
+          "measurementType": "reference"
+        }
+      ]
+    ]
+  }
+}

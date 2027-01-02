@@ -1,0 +1,46 @@
+export const REPORT_SCHEMA_VERSION = '1.0';
+export const DOCUMENT_TEMPLATE_VERSION = '1.0';
+
+export const REPORT_STATUSES = Object.freeze([
+  'ready',
+  'needs_review',
+  'incomplete',
+  'unsupported',
+  'invalid',
+  'experimental',
+  'unsupported_crop',
+  'insufficient_data',
+  'validation_failed',
+]);
+
+export const REPORT_SORT_OPTIONS = Object.freeze({
+  newest: { createdAt: -1, _id: -1 },
+  oldest: { createdAt: 1, _id: 1 },
+  crop: { 'snapshot.farmSummary.crop': 1, createdAt: -1, _id: -1 },
+  title: { title: 1, createdAt: -1, _id: -1 },
+  updated: { updatedAt: -1, _id: -1 },
+});
+
+export const REPORT_ERROR_CODES = Object.freeze({
+  REPORT_NOT_FOUND: 'REPORT_NOT_FOUND',
+  REPORT_SAVE_FAILED: 'REPORT_SAVE_FAILED',
+  REPORT_ALREADY_SAVED: 'REPORT_ALREADY_SAVED',
+  INVALID_REPORT_TITLE: 'INVALID_REPORT_TITLE',
+  INVALID_REPORT_REFERENCE: 'INVALID_REPORT_REFERENCE',
+  ANALYSIS_EXPIRED: 'ANALYSIS_EXPIRED',
+  ANALYSIS_NOT_FOUND: 'ANALYSIS_NOT_FOUND',
+  REPORT_VALIDATION_FAILED: 'REPORT_VALIDATION_FAILED',
+  DATABASE_UNAVAILABLE: 'DATABASE_UNAVAILABLE',
+  INVALID_REPORT_FILTER: 'INVALID_REPORT_FILTER',
+  INVALID_PAGINATION: 'INVALID_PAGINATION',
+  INVALID_COMPARISON: 'INVALID_COMPARISON',
+  INCOMPATIBLE_MEASUREMENTS: 'INCOMPATIBLE_MEASUREMENTS',
+  PDF_GENERATION_FAILED: 'PDF_GENERATION_FAILED',
+  PDF_PREVIEW_FAILED: 'PDF_PREVIEW_FAILED',
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  SAVE_CONSENT_REQUIRED: 'SAVE_CONSENT_REQUIRED',
+  INVALID_REQUEST: 'INVALID_REQUEST',
+});
+
+export const MAX_REPORT_TITLE_LENGTH = 120;
+export const MAX_COMPARISON_REPORTS = 2;

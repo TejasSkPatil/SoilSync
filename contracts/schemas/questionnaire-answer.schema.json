@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/questionnaire-answer.schema.json",
+  "title": "QuestionnaireAnswer",
+  "type": "object",
+  "required": ["questionId", "value"],
+  "properties": {
+    "questionId": { "type": "string" },
+    "value": {},
+    "unit": { "type": ["string", "null"] },
+    "isUnknown": { "type": "boolean" }
+  }
+}

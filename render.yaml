@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: soilsync-backend
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend ci
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DB_NAME
+        value: soilsync
+      - key: SOIL_EXTRACTION_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: OCR_ENABLED
+        value: "false"
+      - key: ENABLE_ML_ASSISTANCE
+        value: "false"
+      - key: ENABLE_AI_EXPLANATIONS
+        value: "true"
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: OCR_SERVICE_URL
+        sync: false

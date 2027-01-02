@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/farming-context.schema.json",
+  "title": "NormalizedFarmingContext",
+  "type": "object",
+  "required": ["schemaVersion", "crop", "farm", "irrigation", "soil", "history", "dataQuality"],
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "crop": { "type": "object" },
+    "farm": { "type": "object" },
+    "irrigation": { "type": "object" },
+    "soil": { "type": "object" },
+    "history": { "type": "object" },
+    "farmingProblems": { "type": "array", "items": { "type": "string" } },
+    "dataQuality": {
+      "type": "object",
+      "required": ["missingFields", "warnings", "questionnaireComplete", "recommendationReadiness"],
+      "properties": {
+        "missingFields": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "questionnaireComplete": { "type": "boolean" },
+        "recommendationReadiness": { "type": "string", "enum": ["ready", "needs_review", "incomplete"] }
+      }
+    }
+  }
+}

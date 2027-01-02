@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/schemas/calculation-result.schema.json",
+  "title": "AgronomicCalculationResult",
+  "type": "object",
+  "required": [
+    "status",
+    "actionable",
+    "crop",
+    "farmArea",
+    "soilInterpretation",
+    "fertilizerProducts",
+    "applicationSchedule",
+    "warnings",
+    "calculationTrace"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["ready", "incomplete", "needs_review", "unsupported", "invalid", "experimental"]
+    },
+    "actionable": { "type": "boolean" },
+    "crop": { "type": ["string", "null"] },
+    "farmArea": { "type": "object" },
+    "guideline": { "type": ["object", "null"] },
+    "soilInterpretation": { "type": "array" },
+    "nutrientRequirements": { "type": ["object", "null"] },
+    "previousNutrientCredits": { "type": ["object", "null"] },
+    "organicNutrientCredits": { "type": ["object", "null"] },
+    "remainingNutrients": { "type": ["object", "null"] },
+    "fertilizerProducts": { "type": "array" },
+    "applicationSchedule": { "type": "array" },
+    "warnings": { "type": "array" },
+    "calculationTrace": { "type": "array" }
+  }
+}

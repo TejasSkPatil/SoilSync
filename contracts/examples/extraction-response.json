@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "data": {
+    "documentType": "soil_test_report",
+    "language": "en",
+    "extractionStatus": "needs_review",
+    "reportMetadata": {
+      "sampleDate": "2026-11-10",
+      "reportDate": "2026-11-15",
+      "laboratoryName": "District Soil Testing Laboratory",
+      "testingMethod": null,
+      "samplingDepth": "0-15 cm",
+      "cropMentioned": "Wheat"
+    },
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "sampleLabel": "Sample 1",
+        "parameters": [
+          {
+            "key": "nitrogen",
+            "displayName": "Nitrogen (Available N)",
+            "originalLabel": "Available Nitrogen",
+            "rawValue": "180",
+            "value": 180,
+            "unit": "kg/ha",
+            "originalUnit": "Kg/Ha",
+            "basis": "N",
+            "measurementType": "available",
+            "qualifier": null,
+            "laboratoryStatus": "Low",
+            "sourcePage": 1,
+            "source": "gemini",
+            "verificationStatus": "unverified",
+            "warnings": []
+          }
+        ],
+        "missingParameters": ["phosphorus", "potassium"],
+        "warnings": []
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "example-request-id",
+    "schemaVersion": "1.0",
+    "promptVersion": "1.0"
+  }
+}

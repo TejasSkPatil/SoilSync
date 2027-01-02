@@ -1,0 +1,4 @@
+{
+  "provider": { "documentType": "unsupported_document", "samples": [] },
+  "expected": { "code": "UNSUPPORTED_DOCUMENT" }
+}

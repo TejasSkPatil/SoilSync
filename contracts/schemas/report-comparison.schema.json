@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soilsync.local/contracts/report-comparison.schema.json",
+  "title": "SoilSync Report Comparison Result",
+  "type": "object",
+  "required": ["reports", "limitations", "rows", "advisory"],
+  "properties": {
+    "reports": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["reportId", "title"],
+        "properties": {
+          "reportId": { "type": "string" },
+          "title": { "type": "string" },
+          "crop": { "type": ["string", "null"] },
+          "location": { "type": ["object", "null"] },
+          "analyzedAt": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "label", "comparable"],
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "valueA": { "type": ["number", "null"] },
+          "unitA": { "type": ["string", "null"] },
+          "valueB": { "type": ["number", "null"] },
+          "unitB": { "type": ["string", "null"] },
+          "comparable": { "type": "boolean" },
+          "difference": { "type": ["number", "null"] },
+          "percentChange": { "type": ["number", "null"] },
+          "incompatibilityReason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "advisory": { "type": "string" }
+  }
+}

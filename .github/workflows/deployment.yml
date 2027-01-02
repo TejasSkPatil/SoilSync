@@ -1,0 +1,47 @@
+name: SoilSync Production Container & Deployment Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: Target deployment environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build-check:
+    name: Verify Production Container Builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build ML service container
+        run: docker build -f ml-model/Dockerfile -t soilsync-ml:ci .
+      - name: Build Backend container
+        run: docker build -f backend/Dockerfile -t soilsync-backend:ci .
+      - name: Build Frontend container
+        run: docker build -f frontend/Dockerfile -t soilsync-frontend:ci .
+
+  protected-deploy-gate:
+    name: Protected Environment Gate (${{ inputs.target_environment }})
+    needs: docker-build-check
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    steps:
+      - name: Checkout repository (SHA-256 compatible)
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+      - name: Verify deployment prerequisites
+        run: |
+          echo "Deployment gate approved for ${{ inputs.target_environment }}."
+          echo "Configure provider-specific deploy hooks (Render/Vercel/Container Registry) with environment secrets."

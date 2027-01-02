@@ -1,0 +1,307 @@
+openapi: 3.0.3
+info:
+  title: SoilSync API
+  version: 1.0.0
+  description: >-
+    REST API for SoilSync — AI-assisted soil report extraction, dynamic farming
+    questionnaire, deterministic agronomic fertilizer calculation, ML assistance,
+    owner-scoped MongoDB report persistence, and branded A4 PDF generation.
+servers:
+  - url: http://localhost:5000/api
+    description: Local Express development server
+paths:
+  /health:
+    get:
+      summary: Service health metadata
+      responses:
+        '200':
+          description: Service metadata
+  /health/live:
+    get:
+      summary: Lightweight liveness probe
+      responses:
+        '200':
+          description: Alive
+  /health/ready:
+    get:
+      summary: Readiness probe with database connection status
+      responses:
+        '200':
+          description: Ready
+  /health/database:
+    get:
+      summary: MongoDB Atlas connectivity health
+      responses:
+        '200':
+          description: Connected
+        '503':
+          description: Disconnected or not configured
+  /health/ml:
+    get:
+      summary: FastAPI ML microservice reachability
+      responses:
+        '200':
+          description: Reachable
+        '503':
+          description: Unreachable
+  /soil-reports/provider:
+    get:
+      summary: Identify the configured processor for consent
+      responses:
+        '200':
+          description: Public provider name and displayName
+  /soil-reports/extract:
+    post:
+      summary: Upload and extract soil measurements with the configured provider
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [report, consent]
+              properties:
+                consentProvider:
+                  type: string
+                  description: Processor name shown to the user. Legacy requests imply gemini.
+                consent:
+                  type: boolean
+                  enum: [true]
+                report:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Version 2.0 extraction data and processing metadata. See contracts/schemas/extraction-result.schema.json.
+        '400':
+          description: Invalid or unsupported file
+        '429':
+          description: Provider quota exceeded
+        '422':
+          description: Invalid extraction, evidence or unsupported document
+        '503':
+          description: Extraction unavailable
+        '504':
+          description: Provider timeout
+  /soil-reports/validate:
+    post:
+      summary: Validate reviewed readings without authenticating client provenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [parameters]
+              properties:
+                parameters:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [key, value]
+                    properties:
+                      key: {type: string}
+                      value: {nullable: true, oneOf: [{type: number}, {type: string}]}
+                      unit: {type: string, nullable: true}
+                      readingId: {type: string}
+                      sampleId: {type: string}
+                      evidenceIds: {type: array, items: {type: string}}
+      responses:
+        '200':
+          description: Validated rows, correction flags and advisory warnings
+        '400':
+          description: Invalid review payload or measurement
+  /questionnaire/options:
+    get:
+      summary: Public questionnaire reference options
+      responses:
+        '200':
+          description: Reference options
+  /questionnaire/start:
+    post:
+      summary: Start adaptive farming questionnaire
+      responses:
+        '200':
+          description: First question step
+  /questionnaire/next:
+    post:
+      summary: Advance questionnaire based on current answers
+      responses:
+        '200':
+          description: Next question or completion state
+  /agronomy/coverage:
+    get:
+      summary: Gemini provider and empty local coverage list
+      responses:
+        '200':
+          description: Online provider metadata
+  /recommendations/capabilities:
+    get:
+      summary: Current orchestration capabilities (ML, Gemini, Agronomy)
+      responses:
+        '200':
+          description: Capabilities payload
+  /recommendations/validate:
+    post:
+      summary: Validate farming context without running ML or Gemini
+      responses:
+        '200':
+          description: Validation result
+  /recommendations/generate:
+    post:
+      summary: Request a field-specific Gemini proposal and issue an owner-scoped analysisId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [farmingContext]
+              properties:
+                farmingContext:
+                  type: object
+                  required: [crop, farm, soil]
+                  description: Confirmed questionnaire context with positive field area and verified measurements
+      responses:
+        '200':
+          description: Gemini proposal with estimated quantities or a qualitative review
+        '400': { description: Invalid field or soil input }
+        '422': { description: Invalid Gemini proposal }
+        '429': { description: Rate or quota limit }
+        '503': { description: Gemini disabled or unavailable }
+  /recommendations/chat:
+    post:
+      summary: Ask Gemini about a trusted analysis owned by the current session
+      description: Requires a guest or account cookie and same-origin or x-soilsync-request header verification. Supports up to four recent exchanges.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [analysisId, question]
+              properties:
+                analysisId: { type: string, pattern: '^ANL-[A-F0-9]{24}$' }
+                question: { type: string, minLength: 1, maxLength: 500 }
+                language: { type: string, enum: [Auto, English, Hindi, Marathi], default: Auto }
+                history:
+                  type: array
+                  maxItems: 4
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [question, answer]
+                    properties:
+                      question: { type: string, minLength: 1, maxLength: 500 }
+                      answer: { type: string, minLength: 1, maxLength: 4500 }
+      responses:
+        '200':
+          description: Validated Gemini explanation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      answer: { type: string, maxLength: 4500 }
+        '400': { description: Invalid question or analysis ID }
+        '401': { description: Missing session }
+        '403': { description: Request verification failed }
+        '404': { description: Analysis unavailable to this session }
+        '410': { description: Expired analysis }
+        '422': { description: Reply failed validation }
+        '429': { description: Rate limit reached }
+        '503': { description: Gemini disabled or unavailable }
+  /reports:
+    get:
+      summary: List paginated lightweight report summaries for current session owner
+      responses:
+        '200':
+          description: Paginated summaries
+    post:
+      summary: Save trusted server-generated recommendation snapshot
+      responses:
+        '201':
+          description: Report saved
+        '200':
+          description: Idempotent duplicate save
+        '503':
+          description: Database unavailable
+  /reports/compare:
+    post:
+      summary: Compare two owned reports side by side
+      responses:
+        '200':
+          description: Compatibility-checked comparison
+  /reports/{reportId}:
+    get:
+      summary: Retrieve immutable saved report snapshot
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report detail
+        '404':
+          description: Report not found or unauthorized
+    patch:
+      summary: Update allowlisted metadata (title, favorite)
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated summary
+    delete:
+      summary: Permanently delete an owned report
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /reports/{reportId}/pdf:
+    get:
+      summary: Download saved report as A4 PDF
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: application/pdf attachment
+  /reports/{reportId}/pdf/preview:
+    get:
+      summary: Preview saved report as inline A4 PDF
+      parameters:
+        - in: path
+          name: reportId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: application/pdf inline
+  /documents/analysis-pdf:
+    post:
+      summary: Download A4 PDF from an unsaved trusted analysisId
+      responses:
+        '200':
+          description: application/pdf attachment
