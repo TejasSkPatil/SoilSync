@@ -18,6 +18,7 @@ SoilSync combines open-source OCR (`ocr-service/`), NVIDIA Nemotron evidence-bas
 - **Field-specific proposals** use the selected sample, crop, district, area, season, irrigation and previous inputs. Gemini can request clarification when reliable quantities are unavailable.
 - **Owner-Scoped Report History & Comparison:** Saves immutable recommendation snapshots in MongoDB linked to HTTP-only `soilsync_sid` guest cookies or authenticated user accounts (`soilsync_auth`), with search, crop/status/favorite filters, sorting, pagination, rename, deletion, and side-by-side comparison.
 - **Farmer Accounts, Google Sign-In & Cross-Device Access:** Supports Argon2id email/password registration & immediate sign-in, password reset, Google Identity Services sign-in, guest-to-account report migration, farmer profile preferences, and a personalized `/dashboard`.
+- **Multilingual UI, AI & PDFs (`en` / `hi` / `mr`):** Supports English (`en`), Hindi (`hi`), and Marathi (`mr`) runtime language switching (`LanguageService`), `1206` verified i18n keys, and multilingual AI analysis/chat responses.
 - **Branded A4 PDF Reports:** Generates printable, offline-capable PDFs (`PDFKit`) from saved reports or unsaved trusted analyses without calling Gemini or ML.
 
 ---
@@ -116,6 +117,7 @@ MONGODB_URI=mongodb://mongo:27017/soilsync docker compose --profile local-db up 
 | Command | Purpose |
 |---------|---------|
 | `npm run typecheck` | Run TypeScript typechecking (`frontend/tsconfig.app.json`) |
+| `npm --prefix frontend run check:i18n` | Verify `en`, `hi`, and `mr` translation key parity |
 | `npm run build` | Build Angular production bundle (`frontend/dist/frontend/browser`) |
 | `npm test` | Run backend (`vitest`), frontend (`ng test`), and ML (`pytest`) suites |
 | `npm run test:agronomy` | Run agronomic calculation & Phase 9 mathematical invariant tests |
@@ -133,12 +135,15 @@ MONGODB_URI=mongodb://mongo:27017/soilsync docker compose --profile local-db up 
 - **Deployment & Ops:** [docs/deployment/deployment-guide.md](docs/deployment/deployment-guide.md), [docs/deployment/environment-variables.md](docs/deployment/environment-variables.md), [docs/deployment/rollback.md](docs/deployment/rollback.md)
 - **Quality & Readiness:** [docs/quality/initial-audit.md](docs/quality/initial-audit.md), [docs/quality/final-audit.md](docs/quality/final-audit.md), [docs/quality/production-readiness.md](docs/quality/production-readiness.md)
 - **User & Academic Docs:** [docs/user-guide.md](docs/user-guide.md), [docs/academic/project-report.md](docs/academic/project-report.md), [docs/academic/abstract.md](docs/academic/abstract.md), [docs/academic/presentation-outline.md](docs/academic/presentation-outline.md), [docs/academic/viva-questions.md](docs/academic/viva-questions.md)
-- **Development Phases:** Phases 1–10 completed on feature branches (`docs/phases/phase-4.md` through `docs/phases/phase-9.md`).
+- **Release Docs:** [CHANGELOG.md](CHANGELOG.md), [docs/release/release-candidate-report.md](docs/release/release-candidate-report.md), [docs/release/feature-completion-matrix.md](docs/release/feature-completion-matrix.md), [docs/release/security-review.md](docs/release/security-review.md), [docs/release/rollback-plan.md](docs/release/rollback-plan.md)
+- **Development Phases:** Phases 1–12 and 16–17 consolidated into `release/soilsync-v1.0-rc1` (`docs/phases/` & `docs/release/`).
 
 ---
 
 ## Agricultural & Deployment Limitations
 
 - Gemini estimates need local review. Earlier saved snapshots retain their original labels.
-- The optional ML service is independent of the recommendation flow.
+- Regional MPKV/ICAR rules (`maharashtra-maize-mpkv-v1`, `maharashtra-wheat-mpkv-v1`) remain `pending_review` pending agronomist sign-off.
+- The optional ML service (`ml-model/`) is in `not_trained` fallback mode pending an approved training dataset and does not block deterministic recommendations.
+- Devanagari PDF font (`NotoSansDevanagari-Regular.ttf`) bundling for Hindi/Marathi PDF export is deferred.
 - **External Secrets:** Production deployment requires provisioning `MONGODB_URI`, `GEMINI_API_KEY`, and HTTPS (`CLIENT_URL`) in the target hosting environment.
