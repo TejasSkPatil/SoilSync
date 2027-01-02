@@ -13,7 +13,18 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(5000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  MONGODB_URI: z.string().optional().default(''),
+  MONGODB_URI: z
+    .string()
+    .optional()
+    .default('')
+    .refine(
+      (val) => !val || (!val.includes('MONGODB_URI=') && (val.startsWith('mongodb://') || val.startsWith('mongodb+srv://'))),
+      'MONGODB_URI must start with mongodb:// or mongodb+srv:// without duplicate prefix',
+    ),
+  MONGODB_DB_NAME: z.string().trim().optional().default(''),
+  MONGODB_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  MONGODB_MIN_POOL_SIZE: z.coerce.number().int().min(0).max(10).default(0),
+  MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
   GEMINI_API_KEY: z.string().optional().default(''),
   Gemini_APi_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
@@ -68,6 +79,10 @@ export function loadEnvConfig(rawEnv = process.env) {
     PORT: rawEnv.PORT || undefined,
     NODE_ENV: rawEnv.NODE_ENV || undefined,
     MONGODB_URI: rawEnv.MONGODB_URI || '',
+    MONGODB_DB_NAME: rawEnv.MONGODB_DB_NAME || '',
+    MONGODB_MAX_POOL_SIZE: rawEnv.MONGODB_MAX_POOL_SIZE || undefined,
+    MONGODB_MIN_POOL_SIZE: rawEnv.MONGODB_MIN_POOL_SIZE ?? undefined,
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: rawEnv.MONGODB_SERVER_SELECTION_TIMEOUT_MS || undefined,
     GEMINI_API_KEY: rawEnv.GEMINI_API_KEY || '',
     Gemini_APi_KEY: rawEnv.Gemini_APi_KEY || '',
     SOIL_EXTRACTION_PROVIDER: rawEnv.SOIL_EXTRACTION_PROVIDER,
@@ -130,6 +145,10 @@ export function loadEnvConfig(rawEnv = process.env) {
     port: data.PORT,
     nodeEnv: data.NODE_ENV,
     mongodbUri: data.MONGODB_URI,
+    mongodbDbName: data.MONGODB_DB_NAME,
+    mongodbMaxPoolSize: data.MONGODB_MAX_POOL_SIZE,
+    mongodbMinPoolSize: Math.min(data.MONGODB_MIN_POOL_SIZE, data.MONGODB_MAX_POOL_SIZE),
+    mongodbServerSelectionTimeoutMs: data.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
     geminiApiKey: resolvedGeminiKey,
     soilExtractionProvider: data.SOIL_EXTRACTION_PROVIDER,
     geminiModel: data.GEMINI_MODEL,
